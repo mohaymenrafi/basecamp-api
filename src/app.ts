@@ -1,6 +1,6 @@
 import express, { type Express, type Request, type Response } from "express";
 import cors from "cors";
-
+import healthcheckRouter from "./routes/healthcheck.routes.ts";
 const app: Express = express();
 
 // basic config
@@ -16,8 +16,6 @@ app.use(
   }),
 );
 
-app.get("/health", (req: Request, res: Response) => {
-  res.status(200).json({ status: "ok" });
-});
+app.use("/api/v1/healthcheck", healthcheckRouter);
 
 export default app;
