@@ -1,0 +1,100 @@
+import { User } from "../models/user.models.ts";
+import { ApiError } from "../utils/api-error.ts";
+import { asyncHandler } from "../utils/async-handler.ts";
+import { type Request, type Response } from "express";
+import { Types } from "mongoose";
+import { emailVerificationMailgenContent, sendEmail } from "../utils/mail.ts";
+import { ApiResponse } from "../utils/api-response.ts";
+
+const generateAccessAndRefreshToken = async (
+  userId: Types.ObjectId,
+): Promise<{ accessToken: string; refreshToken: string }> => {
+  try {
+    const user = await User.findById(userId);
+
+    if (!user) {
+      throw new ApiError(404, "User not found.");
+    }
+
+    const accessToken = user?.generateAccessToken();
+    const refreshToken = user?.generateRefreshToken();
+
+    user.refreshToken = refreshToken;
+
+    await user?.save({ validateBeforeSave: false });
+
+    return { accessToken, refreshToken };
+  } catch (error) {
+    throw new ApiError(
+      500,
+      "Something went wrong while generating accessToken or refreshToken.",
+    );
+  }
+};
+
+const registerUser = asyncHandler(async (req: Request, res: Response) => {
+  // get those from
+  const { email, username, password, role } = req.body;
+
+  const existedUser = await User.findOne({
+    $or: [{ username }, { email }],
+  });
+
+  if (existedUser) {
+    throw new ApiError(
+      409,
+      "User with email or username already registered, please select a new one.",
+    );
+  }
+
+  const user = await User.create({
+    email,
+    password,
+    username,
+  });
+
+  const { hashedToken, unhashedToken, tokenExpiry } =
+    user.generateTemporaryToken();
+
+  const { refreshToken, accessToken } = await generateAccessAndRefreshToken(
+    user._id,
+  );
+
+  user.emailVerificationToken = hashedToken;
+  user.emailVerificationExpiry = new Date(tokenExpiry);
+
+  await user.save({ validateBeforeSave: false });
+
+  const verificationUrl = `${req.protocol}://${req.get("host")}/api/v1/users/verify-email/${unhashedToken}`;
+
+  // send email
+  await sendEmail({
+    email: user.email,
+    subject: "Verify your account",
+    mailgenContent: emailVerificationMailgenContent(
+      user.username,
+      verificationUrl,
+    ),
+  });
+  // prepare the user obj to send in response
+
+  const createdUser = await User.findById(user._id).select(
+    "-password -refreshToken -emailVerificationToken -emailVerificationExpiry",
+  );
+
+  if (!createdUser) {
+    throw new ApiError(500, "Something went wrong while registering a user");
+  }
+
+  return res
+    .status(201)
+    .json(
+      new ApiResponse(
+        201,
+        { user: createdUser },
+        "User registered successfully.",
+      ),
+    );
+});
+
+export { registerUser };

@@ -1,6 +1,8 @@
 import express, { type Express, type Request, type Response } from "express";
 import cors from "cors";
 import healthcheckRouter from "./routes/healthcheck.routes.ts";
+import authRouter from "./routes/auth.routes.ts";
+import { errorHandler } from "./middlewares/error-handler.ts";
 const app: Express = express();
 
 // basic config
@@ -17,5 +19,12 @@ app.use(
 );
 
 app.use("/api/v1/healthcheck", healthcheckRouter);
+app.use("/api/v1/users", authRouter);
+
+app.get("/", (req, res) => {
+  res.status(200).send("Welcome to Basecamp");
+});
+
+app.use(errorHandler);
 
 export default app;

@@ -1,9 +1,40 @@
-import mongoose, { Schema } from "mongoose";
+import mongoose, { Schema, type Model } from "mongoose";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 
-const userSchema = new Schema(
+interface IUser {
+  avatar: {
+    url?: string;
+    localPath?: string;
+  };
+  username: string;
+  email: string;
+  fullname?: string;
+  password: string;
+  isEmailVerified: boolean;
+  refreshToken?: string;
+  forgotPasswordToken?: string;
+  forgotPasswordExpiry?: Date;
+  emailVerificationToken?: string;
+  emailVerificationExpiry?: Date;
+  role: "admin" | "user" | "moderator";
+}
+
+interface IUserMethods {
+  isPasswordCorrect(password: string): Promise<boolean>;
+  generateAccessToken(): string;
+  generateRefreshToken(): string;
+  generateTemporaryToken(): {
+    unhashedToken: string;
+    hashedToken: string;
+    tokenExpiry: number;
+  };
+}
+
+type UserModel = Model<IUser, {}, IUserMethods>;
+
+const userSchema = new Schema<IUser, UserModel, IUserMethods>(
   {
     avatar: {
       type: {
@@ -18,17 +49,23 @@ const userSchema = new Schema(
     username: {
       type: String,
       unique: true,
-      required: true,
+      required: [true, "Username is required"],
       lowercase: true,
       trim: true,
       index: true,
     },
     email: {
       type: String,
-      required: true,
+      required: [true, "Email is required"],
       unique: true,
       lowercase: true,
       trim: true,
+    },
+    role: {
+      type: String,
+      enum: ["admin", "user", "moderator"],
+      default: "user",
+      required: true,
     },
     fullname: {
       type: String,
@@ -103,4 +140,4 @@ userSchema.methods.generateTemporaryToken = function () {
   return { unhashedToken, hashedToken, tokenExpiry };
 };
 
-export const User = mongoose.model("User", userSchema);
+export const User = mongoose.model<IUser, UserModel>("User", userSchema);
