@@ -3,7 +3,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 
-interface IUser {
+export interface IUser {
   avatar: {
     url?: string;
     localPath?: string;
@@ -21,7 +21,7 @@ interface IUser {
   role: "admin" | "user" | "moderator";
 }
 
-interface IUserMethods {
+export interface IUserMethods {
   isPasswordCorrect(password: string): Promise<boolean>;
   generateAccessToken(): string;
   generateRefreshToken(): string;

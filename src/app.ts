@@ -3,12 +3,16 @@ import cors from "cors";
 import healthcheckRouter from "./routes/healthcheck.routes.ts";
 import authRouter from "./routes/auth.routes.ts";
 import { errorHandler } from "./middlewares/error-handler.ts";
+import cookieParser from "cookie-parser";
 const app: Express = express();
 
 // basic config
 app.use(express.json({ limit: "16kb" }));
 app.use(express.urlencoded({ extended: true, limit: "16kb" }));
 app.use(express.static("public"));
+app.use(cookieParser());
+
+//cors config
 app.use(
   cors({
     origin: process.env.CORS_ORIGIN?.split(",") || "http://localhost:3000",
