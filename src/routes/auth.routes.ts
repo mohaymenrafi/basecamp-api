@@ -1,12 +1,15 @@
 import { Router } from "express";
 import {
-  changeUserPassword,
-  getCurrentUser,
+  registerUser,
   loginUser,
   logoutUser,
-  registerUser,
-  resendUserVerifyEmail,
+  getCurrentUser,
+  changeUserPassword,
   userVerifyEmail,
+  resendUserVerifyEmail,
+  refreshAccessToken,
+  forgotPassword,
+  resetPassword,
 } from "../controllers/auth.controller.ts";
 import {
   userLoginValidator,
@@ -26,5 +29,8 @@ router
   .route("/resend-email-verification")
   .post(verifyJWT, resendUserVerifyEmail);
 router.route("/verify-email/:verificationToken").get(userVerifyEmail);
+router.route("/refresh-token").post(refreshAccessToken);
+router.route("/forgot-password").post(forgotPassword);
+router.route("/reset-password/:resetToken").post(resetPassword);
 
 export default router;
