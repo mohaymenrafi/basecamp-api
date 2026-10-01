@@ -5,6 +5,7 @@ import { type Request, type Response } from "express";
 import { Types } from "mongoose";
 import { emailVerificationMailgenContent, sendEmail } from "../utils/mail.ts";
 import { ApiResponse } from "../utils/api-response.ts";
+import crypto from "crypto";
 
 const generateAccessAndRefreshToken = async (
   userId: Types.ObjectId,
@@ -173,10 +174,117 @@ const logoutUser = asyncHandler(async (req: Request, res: Response) => {
     .json(new ApiResponse(200, {}, "User logged out"));
 });
 
-const getCurrentUser = asyncHandler(async (req, res) => {
+const getCurrentUser = asyncHandler(async (req: Request, res: Response) => {
   return res
     .status(200)
     .json(new ApiResponse(200, req.user, "Current user fetched successfully"));
 });
 
-export { registerUser, loginUser, logoutUser, getCurrentUser };
+const changeUserPassword = asyncHandler(async (req: Request, res: Response) => {
+  const { oldPassword, newPassword } = req.body;
+  const user = await User.findById(req.user?._id);
+
+  if (!user) {
+    throw new ApiError(404, "User not found");
+  }
+
+  const isCorrectPass = await user?.isPasswordCorrect(oldPassword);
+
+  if (!isCorrectPass) {
+    throw new ApiError(400, "Please provide correct password");
+  }
+
+  user.password = newPassword;
+  await user?.save({ validateBeforeSave: false });
+  return res.status(200).json(new ApiResponse(200, {}, "Password is updated"));
+});
+
+const userVerifyEmail = asyncHandler(async (req: Request, res: Response) => {
+  const verificationToken = req.params.verificationToken as string;
+
+  if (!verificationToken) {
+    throw new ApiError(400, "Email verification token is missing");
+  }
+
+  const hashedToken = crypto
+    .createHash("sha256")
+    .update(verificationToken)
+    .digest("hex");
+
+  const user = await User.findOne({
+    emailVerificationToken: hashedToken,
+    emailVerificationExpiry: { $gt: Date.now() },
+  });
+
+  if (!user) {
+    throw new ApiError(400, "Token is invalid or expired");
+  }
+
+  user.isEmailVerified = true;
+  user.emailVerificationToken = undefined;
+  user.emailVerificationExpiry = undefined;
+
+  user.save({ validateBeforeSave: false });
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        isEmailVerified: true,
+      },
+      "Email is verified",
+    ),
+  );
+});
+
+const resendUserVerifyEmail = asyncHandler(
+  async (req: Request, res: Response) => {
+    const user = req.user;
+
+    if (!user) {
+      throw new ApiError(404, "User does not exist");
+    }
+
+    const isVerified = user.isEmailVerified;
+
+    if (isVerified) {
+      throw new ApiError(400, "User is already verified, can not verify again");
+    }
+
+    const { unhashedToken, hashedToken, tokenExpiry } =
+      user.generateTemporaryToken();
+
+    user.emailVerificationToken = hashedToken;
+    user.emailVerificationExpiry = new Date(tokenExpiry);
+
+    await user.save({ validateBeforeSave: false });
+
+    const verificationUrl = `${req.protocol}://${req.get("host")}/api/v1/users/verify-email/${unhashedToken}`;
+
+    // send email
+    await sendEmail({
+      email: user.email,
+      subject: "Verify your account",
+      mailgenContent: emailVerificationMailgenContent(
+        user.username,
+        verificationUrl,
+      ),
+    });
+
+    return res
+      .status(200)
+      .json(
+        new ApiResponse(200, {}, "Verification email is send successfully"),
+      );
+  },
+);
+
+export {
+  registerUser,
+  loginUser,
+  logoutUser,
+  getCurrentUser,
+  changeUserPassword,
+  userVerifyEmail,
+  resendUserVerifyEmail,
+};
