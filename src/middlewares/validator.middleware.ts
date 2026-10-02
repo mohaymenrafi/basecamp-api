@@ -1,13 +1,47 @@
 import type { NextFunction, Request, Response } from "express";
-import { validationResult } from "express-validator";
-import { ApiError } from "../utils/api-error.ts";
+import z, { type ZodType } from "zod";
 
-export const validate = (req: Request, res: Response, next: NextFunction) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) {
-    return next();
-  }
+import { ApiError, type FieldError } from "../utils/api-error.ts";
 
-  const extractedErrors = errors.array().map((err) => String(err.msg));
-  throw new ApiError(422, "Received data is not valid", "", extractedErrors);
+type Schemas = { body?: ZodType; params?: ZodType; query?: ZodType };
+
+type Source = keyof Schemas;
+
+const format = (issues: z.core.$ZodIssue[]): FieldError[] => {
+  return issues.map((issue) => ({
+    field: issue.path.map(String).join("."),
+    message: issue.message,
+  }));
 };
+
+export const validate =
+  (schemas: Schemas) => (req: Request, res: Response, next: NextFunction) => {
+    const errors: FieldError[] = [];
+
+    const overwrite = (source: Source, value: unknown) => {
+      Object.defineProperty(req, source, {
+        value,
+        writable: true,
+        configurable: true,
+        enumerable: true,
+      });
+    };
+    const sources = ["body", "params", "query"] as Source[];
+
+    for (const source of sources) {
+      const schema = schemas[source];
+      if (!schema) continue;
+
+      const result = schema.safeParse(req[source]);
+      if (result.success) {
+        overwrite(source, result.data);
+      } else {
+        errors.push(...format(result.error.issues));
+      }
+    }
+
+    if (errors.length) {
+      throw new ApiError(422, "Received data is not valid", "", errors);
+    }
+    next();
+  };

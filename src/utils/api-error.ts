@@ -1,6 +1,7 @@
+export type FieldError = { field: string; message: string };
 class ApiError extends Error {
   statusCode: number;
-  errors: string[];
+  errors: (string | FieldError)[] = [];
   data: null;
   success: boolean;
 
@@ -8,7 +9,7 @@ class ApiError extends Error {
     statusCode: number,
     message = "Something went wrong.",
     stack = "",
-    errors: string[] = [],
+    errors: (string | FieldError)[] = [],
   ) {
     super(message);
     this.statusCode = statusCode;

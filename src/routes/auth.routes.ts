@@ -11,26 +11,49 @@ import {
   forgotPassword,
   resetPassword,
 } from "../controllers/auth.controller.ts";
-import {
-  userLoginValidator,
-  userRegisterValidator,
-} from "../validators/index.ts";
+
 import { validate } from "../middlewares/validator.middleware.ts";
 import { verifyJWT } from "../middlewares/auth.middleware.ts";
+import {
+  changePasswordSchema,
+  emailVerificationTokenSchema,
+  forgotPasswordSchema,
+  loginSchema,
+  registerSchema,
+  resetPasswordSchema,
+  resetPasswordTokenSchema,
+} from "../validators/auth.validator.ts";
 
 const router = Router();
 
-router.route("/register").post(userRegisterValidator(), validate, registerUser);
-router.route("/login").post(userLoginValidator(), validate, loginUser);
+router
+  .route("/register")
+  .post(validate({ body: registerSchema }), registerUser);
+router.route("/login").post(validate({ body: loginSchema }), loginUser);
 router.route("/logout").post(verifyJWT, logoutUser);
 router.route("/me").get(verifyJWT, getCurrentUser);
-router.route("/change-password").post(verifyJWT, changeUserPassword);
+router
+  .route("/change-password")
+  .post(
+    verifyJWT,
+    validate({ body: changePasswordSchema }),
+    changeUserPassword,
+  );
 router
   .route("/resend-email-verification")
   .post(verifyJWT, resendUserVerifyEmail);
-router.route("/verify-email/:verificationToken").get(userVerifyEmail);
+router
+  .route("/verify-email/:verificationToken")
+  .get(validate({ params: emailVerificationTokenSchema }), userVerifyEmail);
 router.route("/refresh-token").post(refreshAccessToken);
-router.route("/forgot-password").post(forgotPassword);
-router.route("/reset-password/:resetToken").post(resetPassword);
+router
+  .route("/forgot-password")
+  .post(validate({ body: forgotPasswordSchema }), forgotPassword);
+router
+  .route("/reset-password/:resetToken")
+  .post(
+    validate({ params: resetPasswordTokenSchema, body: resetPasswordSchema }),
+    resetPassword,
+  );
 
 export default router;
