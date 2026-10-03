@@ -1,4 +1,5 @@
 import type { Response } from "express";
+import mongoose from "mongoose";
 import type { TypedRequest } from "../types/request.ts";
 import { asyncHandler } from "../utils/async-handler.ts";
 import type {
@@ -9,6 +10,10 @@ import type {
 import { Project } from "../models/project.models.ts";
 import { ApiResponse } from "../utils/api-response.ts";
 import { ApiError } from "../utils/api-error.ts";
+import {
+  PROJECT_ROLE,
+  ProjectMember,
+} from "../models/project-member.models.ts";
 
 const createProject = asyncHandler(
   async (req: TypedRequest<CreateProjectInput>, res: Response) => {
@@ -16,7 +21,7 @@ const createProject = asyncHandler(
       throw new ApiError(401, "Unauthorized request");
     }
     const { name, description = "" } = req.body;
-    const createdBy = req.user?._id;
+    const createdBy = req.user._id;
 
     const isDuplicate = await Project.findOne({
       name,
@@ -27,11 +32,31 @@ const createProject = asyncHandler(
       throw new ApiError(409, "You already have a project with this name");
     }
 
-    const project = await Project.create({
+    const session = await mongoose.startSession();
+    const project = new Project({
       name,
       description,
       createdBy,
     });
+
+    try {
+      await session.withTransaction(async () => {
+        await project.save({ session });
+
+        await ProjectMember.create(
+          [
+            {
+              projectId: project._id,
+              userId: createdBy,
+              role: PROJECT_ROLE.ADMIN,
+            },
+          ],
+          { session },
+        );
+      });
+    } finally {
+      await session.endSession();
+    }
 
     return res.status(201).json(
       new ApiResponse(
