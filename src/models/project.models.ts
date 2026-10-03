@@ -33,6 +33,14 @@ const projectSchema = new Schema<IProject, ProjectModel>(
   },
 );
 
+projectSchema.index(
+  {
+    createdBy: 1,
+    name: 1,
+  },
+  { unique: true },
+);
+
 export const Project = mongoose.model<IProject, ProjectModel>(
   "Project",
   projectSchema,
