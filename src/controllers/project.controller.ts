@@ -100,7 +100,7 @@ const getAProject = asyncHandler(
       _id: projectId,
     });
     if (!project) {
-      throw new ApiError(400, "Invalid project Id");
+      throw new ApiError(404, "Project not found");
     }
     return res.status(200).json(new ApiResponse(200, { data: project }));
   },
@@ -122,7 +122,7 @@ const updateProject = asyncHandler(
       createdBy: req.user._id,
     });
     if (!project) {
-      throw new ApiError(400, "Invalid project ID");
+      throw new ApiError(404, "Project not found");
     }
 
     // check if the updated name is available or not
@@ -135,7 +135,7 @@ const updateProject = asyncHandler(
       : null;
 
     if (isNameUnavailable) {
-      throw new ApiError(400, "You already have a project with this name");
+      throw new ApiError(409, "You already have a project with this name");
     }
 
     if (updatedName !== undefined) {
@@ -169,7 +169,7 @@ const deleteProject = asyncHandler(
       createdBy: req.user._id,
     });
     if (!project) {
-      throw new ApiError(400, "Unauthorized access");
+      throw new ApiError(404, "Project not found");
     }
 
     await Project.deleteOne({ _id: projectId });

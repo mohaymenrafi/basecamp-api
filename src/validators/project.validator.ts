@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { objectId } from "./common.validator.ts";
 
 export const createProjectSchema = z.object({
   name: z
@@ -12,7 +13,7 @@ export const createProjectSchema = z.object({
 export type CreateProjectInput = z.infer<typeof createProjectSchema>;
 
 export const getProjectParamSchema = z.object({
-  projectId: z.string({ error: "Project ID is required" }),
+  projectId: objectId("Project ID"),
 });
 
 export type GetAProjectParam = z.infer<typeof getProjectParamSchema>;

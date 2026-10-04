@@ -15,10 +15,16 @@ import {
 import { verifyJWT } from "../middlewares/auth.middleware.ts";
 import {
   addProjectMember,
+  deleteAMember,
   getAllProjectMembers,
+  updateProjectMember,
 } from "../controllers/project-member.controller.ts";
 import { requireProjectRole } from "../middlewares/member.middleware.ts";
-import { addProjectMemberSchema } from "../validators/project-member.validator.ts";
+import {
+  addProjectMemberSchema,
+  updateProjectMemberSchema,
+  updateProjectMemberParamsSchema,
+} from "../validators/project-member.validator.ts";
 import { PROJECT_ROLE } from "../models/project-member.models.ts";
 
 const router = Router();
@@ -62,12 +68,29 @@ router.get(
 router.post(
   "/:projectId/members",
   verifyJWT,
-  validate({ body: addProjectMemberSchema }),
+  validate({ body: addProjectMemberSchema, params: getProjectParamSchema }),
   requireProjectRole(PROJECT_ROLE.OWNER, PROJECT_ROLE.ADMIN),
   addProjectMember,
 );
 
-// router.put()
+router.put(
+  "/:projectId/members/:userId",
+  verifyJWT,
+  validate({
+    params: updateProjectMemberParamsSchema,
+    body: updateProjectMemberSchema,
+  }),
+  requireProjectRole(PROJECT_ROLE.OWNER, PROJECT_ROLE.ADMIN),
+  updateProjectMember,
+);
+
+router.delete(
+  "/:projectId/members/:userId",
+  verifyJWT,
+  validate({ params: updateProjectMemberParamsSchema }),
+  requireProjectRole(PROJECT_ROLE.OWNER, PROJECT_ROLE.ADMIN),
+  deleteAMember,
+);
 
 export default router;
 

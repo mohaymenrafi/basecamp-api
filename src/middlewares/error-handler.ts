@@ -11,6 +11,8 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
       "A record with the provided unique value already exists",
       err.stack,
     );
+  } else if (err instanceof mongoose.Error.CastError) {
+    error = new ApiError(400, `Invalid ${err.path}`, err.stack);
   } else if (err instanceof mongoose.Error.ValidationError) {
     const errors = Object.values(err.errors).map((item) => item.message);
     error = new ApiError(400, "Validation failed", err.stack, errors);
