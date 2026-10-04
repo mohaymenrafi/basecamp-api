@@ -48,7 +48,7 @@ const createProject = asyncHandler(
             {
               projectId: project._id,
               userId: createdBy,
-              role: PROJECT_ROLE.ADMIN,
+              role: PROJECT_ROLE.OWNER,
             },
           ],
           { session },
