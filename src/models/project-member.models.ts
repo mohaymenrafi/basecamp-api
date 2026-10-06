@@ -1,11 +1,10 @@
 import mongoose, { Schema, type Model, type Types } from "mongoose";
 
 export const PROJECT_ROLE = {
+  OWNER: "owner",
   ADMIN: "admin",
-  PROJECT_ADMIN: "project_admin",
   MEMBER: "member",
 } as const;
-
 export type PROJECT_ROLE = (typeof PROJECT_ROLE)[keyof typeof PROJECT_ROLE];
 
 export interface IProjectMember {

@@ -1,0 +1,30 @@
+import {
+  PROJECT_ROLE,
+  ProjectMember,
+} from "../models/project-member.models.ts";
+import { ApiError } from "../utils/api-error.ts";
+import { asyncHandler } from "../utils/async-handler.ts";
+
+const requireProjectRole = (...roles: PROJECT_ROLE[]) =>
+  asyncHandler(async (req, res, next) => {
+    if (!req.user) {
+      throw new ApiError(401, "Unauthorized request");
+    }
+    const userId = req.user._id;
+    const projectId = req.params.projectId;
+
+    const member = await ProjectMember.findOne({
+      projectId,
+      userId,
+      role: { $in: roles },
+    });
+    if (!member) {
+      throw new ApiError(
+        403,
+        "Forbidden: You don't have permission to do this",
+      );
+    }
+    next();
+  });
+
+export { requireProjectRole };
