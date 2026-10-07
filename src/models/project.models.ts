@@ -15,7 +15,6 @@ const projectSchema = new Schema<IProject, ProjectModel>(
       type: String,
       required: [true, "Project name is required"],
       trim: true,
-      index: true,
     },
     description: {
       type: String,
@@ -25,7 +24,6 @@ const projectSchema = new Schema<IProject, ProjectModel>(
       type: Schema.Types.ObjectId,
       required: [true, "Project creator is required"],
       ref: "User",
-      index: true,
     },
   },
   {

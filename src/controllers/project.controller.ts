@@ -32,31 +32,25 @@ const createProject = asyncHandler(
       throw new ApiError(409, "You already have a project with this name");
     }
 
-    const session = await mongoose.startSession();
     const project = new Project({
       name,
       description,
       createdBy,
     });
 
-    try {
-      await session.withTransaction(async () => {
-        await project.save({ session });
-
-        await ProjectMember.create(
-          [
-            {
-              projectId: project._id,
-              userId: createdBy,
-              role: PROJECT_ROLE.OWNER,
-            },
-          ],
-          { session },
-        );
-      });
-    } finally {
-      await session.endSession();
-    }
+    await mongoose.connection.transaction(async (session) => {
+      await project.save({ session });
+      await ProjectMember.create(
+        [
+          {
+            projectId: project._id,
+            userId: createdBy,
+            role: PROJECT_ROLE.OWNER,
+          },
+        ],
+        { session },
+      );
+    });
 
     return res.status(201).json(
       new ApiResponse(
@@ -84,7 +78,7 @@ const getProjects = asyncHandler(async (req: TypedRequest, res: Response) => {
 
   return res.status(200).json(
     new ApiResponse(200, {
-      data: projects,
+      projects,
     }),
   );
 });
@@ -102,7 +96,7 @@ const getAProject = asyncHandler(
     if (!project) {
       throw new ApiError(404, "Project not found");
     }
-    return res.status(200).json(new ApiResponse(200, { data: project }));
+    return res.status(200).json(new ApiResponse(200, { project }));
   },
 );
 

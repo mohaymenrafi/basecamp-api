@@ -13,19 +13,9 @@ import {
   updateProject,
 } from "../controllers/project.controller.ts";
 import { verifyJWT } from "../middlewares/auth.middleware.ts";
-import {
-  addProjectMember,
-  deleteAMember,
-  getAllProjectMembers,
-  updateProjectMember,
-} from "../controllers/project-member.controller.ts";
-import { requireProjectRole } from "../middlewares/member.middleware.ts";
-import {
-  addProjectMemberSchema,
-  updateProjectMemberSchema,
-  updateProjectMemberParamsSchema,
-} from "../validators/project-member.validator.ts";
-import { PROJECT_ROLE } from "../models/project-member.models.ts";
+
+import tasksRouter from "../routes/task.routes.ts";
+import memberRouter from "../routes/member.routes.ts";
 
 const router = Router();
 
@@ -53,44 +43,8 @@ router.delete(
   deleteProject,
 );
 
-router.get(
-  "/:projectId/members",
-  verifyJWT,
-  validate({ params: getProjectParamSchema }),
-  requireProjectRole(
-    PROJECT_ROLE.MEMBER,
-    PROJECT_ROLE.OWNER,
-    PROJECT_ROLE.ADMIN,
-  ),
-  getAllProjectMembers,
-);
-
-router.post(
-  "/:projectId/members",
-  verifyJWT,
-  validate({ body: addProjectMemberSchema, params: getProjectParamSchema }),
-  requireProjectRole(PROJECT_ROLE.OWNER, PROJECT_ROLE.ADMIN),
-  addProjectMember,
-);
-
-router.put(
-  "/:projectId/members/:userId",
-  verifyJWT,
-  validate({
-    params: updateProjectMemberParamsSchema,
-    body: updateProjectMemberSchema,
-  }),
-  requireProjectRole(PROJECT_ROLE.OWNER, PROJECT_ROLE.ADMIN),
-  updateProjectMember,
-);
-
-router.delete(
-  "/:projectId/members/:userId",
-  verifyJWT,
-  validate({ params: updateProjectMemberParamsSchema }),
-  requireProjectRole(PROJECT_ROLE.OWNER, PROJECT_ROLE.ADMIN),
-  deleteAMember,
-);
+router.use("/:projectId/members", memberRouter);
+router.use("/:projectId/tasks", tasksRouter);
 
 export default router;
 
