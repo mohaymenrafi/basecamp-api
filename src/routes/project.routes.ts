@@ -16,6 +16,7 @@ import { verifyJWT } from "../middlewares/auth.middleware.ts";
 
 import tasksRouter from "../routes/task.routes.ts";
 import memberRouter from "../routes/member.routes.ts";
+import notesRouter from "../routes/notes.routes.ts";
 
 const router = Router();
 
@@ -45,6 +46,7 @@ router.delete(
 
 router.use("/:projectId/members", memberRouter);
 router.use("/:projectId/tasks", tasksRouter);
+router.use("/:projectId/notes", notesRouter);
 
 export default router;
 
