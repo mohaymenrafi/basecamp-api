@@ -2,6 +2,7 @@ import express, { type Express, type Request, type Response } from "express";
 import cors from "cors";
 
 import { errorHandler } from "./middlewares/error-handler.ts";
+import { openApiDocument } from "./openapi/document.ts";
 
 import healthcheckRouter from "./routes/healthcheck.routes.ts";
 import authRouter from "./routes/auth.routes.ts";
@@ -27,6 +28,9 @@ app.use(
   }),
 );
 
+app.get("/api/v1/openapi.json", (_req, res) => {
+  res.json(openApiDocument);
+});
 app.use("/api/v1/health", healthcheckRouter);
 app.use("/api/v1/users", authRouter);
 app.use("/api/v1/projects", projectsRouter);

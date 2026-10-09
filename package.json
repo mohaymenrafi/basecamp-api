@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "start": "node src/index.ts",
-    "dev": "nodemon --exec node src/index.ts"
+    "dev": "nodemon --exec node src/index.ts",
+    "openapi:generate": "node scripts/generate-openapi.ts"
   },
   "keywords": [],
   "author": "",
@@ -35,6 +36,7 @@
     "mailgen": "^2.0.36",
     "mongoose": "^9.10.2",
     "nodemailer": "^10.0.11",
-    "zod": "^4.6.5"
+    "zod": "^4.6.5",
+    "zod-openapi": "^6.0.2"
   }
 }
