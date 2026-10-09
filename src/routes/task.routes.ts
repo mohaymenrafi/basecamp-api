@@ -1,5 +1,4 @@
 import { Router } from "express";
-import { verifyJWT } from "../middlewares/auth.middleware.ts";
 import { validate } from "../middlewares/validator.middleware.ts";
 import {
   createTaskParams,
@@ -22,8 +21,6 @@ import {
 import subtasksRouter from "../routes/subtask.routes.ts";
 
 const router = Router({ mergeParams: true });
-
-router.use(verifyJWT);
 
 router
   .route("/")
@@ -54,7 +51,6 @@ router
 router
   .route("/:taskId")
   .get(
-    verifyJWT,
     validate({ params: updateTaskParams }),
     requireProjectRole(
       PROJECT_ROLE.ADMIN,

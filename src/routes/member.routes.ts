@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { verifyJWT } from "../middlewares/auth.middleware.ts";
+
 import { validate } from "../middlewares/validator.middleware.ts";
 import { requireProjectRole } from "../middlewares/member.middleware.ts";
 import { PROJECT_ROLE } from "../models/project-member.models.ts";
@@ -20,7 +20,6 @@ const router = Router({ mergeParams: true });
 
 router.get(
   "/",
-  verifyJWT,
   validate({ params: getProjectParamSchema }),
   requireProjectRole(
     PROJECT_ROLE.MEMBER,
@@ -32,7 +31,6 @@ router.get(
 
 router.post(
   "/",
-  verifyJWT,
   validate({ body: addProjectMemberSchema, params: getProjectParamSchema }),
   requireProjectRole(PROJECT_ROLE.OWNER, PROJECT_ROLE.ADMIN),
   addProjectMember,
@@ -40,7 +38,6 @@ router.post(
 
 router.put(
   "/:userId",
-  verifyJWT,
   validate({
     params: updateProjectMemberParamsSchema,
     body: updateProjectMemberSchema,
@@ -51,7 +48,6 @@ router.put(
 
 router.delete(
   "/:userId",
-  verifyJWT,
   validate({ params: updateProjectMemberParamsSchema }),
   requireProjectRole(PROJECT_ROLE.OWNER, PROJECT_ROLE.ADMIN),
   deleteAMember,

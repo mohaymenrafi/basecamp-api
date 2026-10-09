@@ -7,7 +7,7 @@ import {
   getNotes,
   updateNote,
 } from "../controllers/notes.controller.ts";
-import { verifyJWT } from "../middlewares/auth.middleware.ts";
+
 import { validate } from "../middlewares/validator.middleware.ts";
 import {
   createNoteParams,
@@ -20,8 +20,6 @@ import { requireProjectRole } from "../middlewares/member.middleware.ts";
 import { PROJECT_ROLE } from "../models/project-member.models.ts";
 
 const router = Router({ mergeParams: true });
-
-router.use(verifyJWT);
 
 // every project member can read and write notes
 const anyMember = requireProjectRole(

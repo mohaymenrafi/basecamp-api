@@ -20,7 +20,7 @@ import { requireProjectRole } from "../middlewares/member.middleware.ts";
 import { PROJECT_ROLE } from "../models/project-member.models.ts";
 
 const router = Router({ mergeParams: true });
-router.use(verifyJWT);
+
 //todo: pagination for getall  routes
 
 router

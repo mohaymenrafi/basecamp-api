@@ -14,6 +14,9 @@ import {
   PROJECT_ROLE,
   ProjectMember,
 } from "../models/project-member.models.ts";
+import { Task } from "../models/tasks.models.ts";
+import { Subtask } from "../models/subtask.models.ts";
+import { Notes } from "../models/notes.models.ts";
 
 const createProject = asyncHandler(
   async (req: TypedRequest<CreateProjectInput>, res: Response) => {
@@ -72,9 +75,27 @@ const getProjects = asyncHandler(async (req: TypedRequest, res: Response) => {
 
   const userId = req.user._id;
 
+  const projectIds = await ProjectMember.find({
+    userId,
+  }).distinct("projectId");
+
   const projects = await Project.find({
-    createdBy: userId,
+    _id: { $in: projectIds },
   });
+
+  // const projects = await ProjectMember.aggregate([
+  //   { $match: { userId } },
+  //   {
+  //     $lookup: {
+  //       from: "projects",
+  //       localField: "projectId",
+  //       foreignField: "_id",
+  //       as: "project",
+  //     },
+  //   },
+  //   { $unwind: "$project" },
+  //   { $replaceRoot: { newRoot: "$project" } },
+  // ]);
 
   return res.status(200).json(
     new ApiResponse(200, {
@@ -89,8 +110,8 @@ const getAProject = asyncHandler(
       throw new ApiError(401, "Unauthorized request");
     }
     const { projectId } = req.params;
+
     const project = await Project.findOne({
-      createdBy: req.user._id,
       _id: projectId,
     });
     if (!project) {
@@ -113,7 +134,6 @@ const updateProject = asyncHandler(
 
     const project = await Project.findOne({
       _id: projectId,
-      createdBy: req.user._id,
     });
     if (!project) {
       throw new ApiError(404, "Project not found");
@@ -151,22 +171,47 @@ const updateProject = asyncHandler(
 
 const deleteProject = asyncHandler(
   async (req: TypedRequest<{}, GetAProjectParam>, res: Response) => {
-    // TODO: later delete all the associated things with the product
     if (!req.user) {
       throw new ApiError(401, "Unauthorized request");
     }
-    const projectId = req.params.projectId;
+    const { projectId } = req.params;
 
-    // check if this user is owner
-    const project = await Project.findOne({
-      _id: projectId,
-      createdBy: req.user._id,
+    await mongoose.connection.transaction(async (session) => {
+      const { deletedCount } = await Project.deleteOne(
+        { _id: projectId },
+        { session },
+      );
+
+      if (deletedCount === 0) {
+        throw new ApiError(404, "Project not found");
+      }
+
+      await Subtask.deleteMany(
+        {
+          projectId,
+        },
+        { session },
+      );
+      await Task.deleteMany(
+        {
+          projectId,
+        },
+        { session },
+      );
+      await Notes.deleteMany(
+        {
+          projectId,
+        },
+        { session },
+      );
+
+      await ProjectMember.deleteMany(
+        {
+          projectId,
+        },
+        { session },
+      );
     });
-    if (!project) {
-      throw new ApiError(404, "Project not found");
-    }
-
-    await Project.deleteOne({ _id: projectId });
 
     return res
       .status(200)

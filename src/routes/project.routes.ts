@@ -17,32 +17,39 @@ import { verifyJWT } from "../middlewares/auth.middleware.ts";
 import tasksRouter from "../routes/task.routes.ts";
 import memberRouter from "../routes/member.routes.ts";
 import notesRouter from "../routes/notes.routes.ts";
+import { requireProjectRole } from "../middlewares/member.middleware.ts";
+import { PROJECT_ROLE } from "../models/project-member.models.ts";
 
 const router = Router();
 
-router.route("/").get(verifyJWT, getProjects);
+router.use(verifyJWT);
+
 router
   .route("/")
-  .post(verifyJWT, validate({ body: createProjectSchema }), createProject);
+  .get(getProjects)
+  .post(validate({ body: createProjectSchema }), createProject);
 
 router
   .route("/:projectId")
-  .get(verifyJWT, validate({ params: getProjectParamSchema }), getAProject);
-
-router
-  .route("/:projectId")
+  .get(
+    validate({ params: getProjectParamSchema }),
+    requireProjectRole(
+      PROJECT_ROLE.OWNER,
+      PROJECT_ROLE.ADMIN,
+      PROJECT_ROLE.MEMBER,
+    ),
+    getAProject,
+  )
   .patch(
-    verifyJWT,
     validate({ body: updateProjectSchema, params: getProjectParamSchema }),
+    requireProjectRole(PROJECT_ROLE.OWNER),
     updateProject,
+  )
+  .delete(
+    validate({ params: getProjectParamSchema }),
+    requireProjectRole(PROJECT_ROLE.OWNER),
+    deleteProject,
   );
-
-router.delete(
-  "/:projectId",
-  verifyJWT,
-  validate({ params: getProjectParamSchema }),
-  deleteProject,
-);
 
 router.use("/:projectId/members", memberRouter);
 router.use("/:projectId/tasks", tasksRouter);

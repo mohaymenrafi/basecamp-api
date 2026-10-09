@@ -13,6 +13,7 @@ import { Task } from "../models/tasks.models.ts";
 import { Subtask } from "../models/subtask.models.ts";
 import { ApiResponse } from "../utils/api-response.ts";
 import mongoose from "mongoose";
+import { ProjectMember } from "../models/project-member.models.ts";
 
 const getTasks = asyncHandler(
   async (req: TypedRequest<{}, CreateTaskParamsInput>, res) => {
@@ -39,6 +40,18 @@ const createTask = asyncHandler(
 
     const { projectId } = req.params;
     const { title, status, assignedTo, description } = req.body;
+
+    if (assignedTo !== undefined) {
+      const doesUserExistOnProject = await ProjectMember.exists({
+        projectId,
+        userId: assignedTo,
+      });
+
+      if (!doesUserExistOnProject) {
+        throw new ApiError(400, "Assigned user is not a member of the project");
+      }
+    }
+
     const payloadObj = {
       projectId,
       title,
@@ -64,6 +77,7 @@ const createTask = asyncHandler(
 const getATask = asyncHandler(
   async (req: TypedRequest<{}, UpdateTaskParamsInput>, res) => {
     const { projectId, taskId } = req.params;
+
     const task = await Task.findOne({
       projectId,
       _id: taskId,
@@ -82,12 +96,24 @@ const updateTask = asyncHandler(
   ) => {
     const { projectId, taskId } = req.params;
     const { title, description, assignedTo, status } = req.body;
+
     const task = await Task.findOne({
       projectId,
       _id: taskId,
     });
     if (!task) {
       throw new ApiError(404, "Task not found in this project");
+    }
+
+    if (assignedTo !== undefined) {
+      const doesUserExistOnProject = await ProjectMember.exists({
+        projectId,
+        userId: assignedTo,
+      });
+
+      if (!doesUserExistOnProject) {
+        throw new ApiError(404, "Assigned user is not a member of the project");
+      }
     }
 
     const updates = { title, description, status, assignedTo };
