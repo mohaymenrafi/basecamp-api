@@ -46,13 +46,18 @@ const createTask = asyncHandler(
     const { title, status, assignedTo, description } = req.body;
 
     if (assignedTo !== undefined) {
-      const doesUserExistOnProject = await ProjectMember.exists({
-        projectId,
-        userId: assignedTo,
-      });
+      if (assignedTo !== null) {
+        const doesUserExistOnProject = await ProjectMember.exists({
+          projectId,
+          userId: assignedTo,
+        });
 
-      if (!doesUserExistOnProject) {
-        throw new ApiError(400, "Assigned user is not a member of the project");
+        if (!doesUserExistOnProject) {
+          throw new ApiError(
+            400,
+            "Assigned user is not a member of the project",
+          );
+        }
       }
     }
 

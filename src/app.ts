@@ -22,7 +22,7 @@ app.use(cookieParser());
 //cors config
 app.use(
   cors({
-    origin: env.CORS_ORIGIN?.split(",") || "http://localhost:3000",
+    origin: env.CORS_ORIGIN,
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Authorization", "Content-Type"],

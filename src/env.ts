@@ -3,7 +3,19 @@ import z from "zod";
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]),
   PORT: z.coerce.number().int().positive().default(8000),
-  CORS_ORIGIN: z.string().default("http://localhost:3000"),
+  CORS_ORIGIN: z
+    .string()
+    .default("http://localhost:3000")
+    .transform((value) =>
+      value
+        .split(",")
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+    )
+    .refine((origins) => !origins.includes("*"), {
+      message:
+        "CORS_ORIGIN cannot be * because credentials are enabled. List explicit origins, comma-separated.",
+    }),
 
   MONGODB_URI: z.string().min(1),
 
