@@ -1,5 +1,6 @@
 import Mailgen, { type Content } from "mailgen";
 import nodemailer from "nodemailer";
+import { env } from "../env.ts";
 
 type SendEmailOptions = {
   email: string;
@@ -19,11 +20,11 @@ const sendEmail = async (options: SendEmailOptions) => {
   const emailHTML = mailGenerator.generate(options.mailgenContent);
 
   const transporter = nodemailer.createTransport({
-    host: process.env.MAILTRAP_SMTP_HOST,
-    port: process.env.MAILTRAP_SMTP_PORT,
+    host: env.MAILTRAP_SMTP_HOST,
+    port: env.MAILTRAP_SMTP_PORT,
     auth: {
-      user: process.env.MAILTRAP_SMTP_USER,
-      pass: process.env.MAILTRAP_SMTP_PASS,
+      user: env.MAILTRAP_SMTP_USER,
+      pass: env.MAILTRAP_SMTP_PASS,
     },
   });
 

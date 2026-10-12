@@ -9,6 +9,7 @@ import authRouter from "./routes/auth.routes.ts";
 import projectsRouter from "./routes/project.routes.ts";
 
 import cookieParser from "cookie-parser";
+import { env } from "./env.ts";
 
 const app: Express = express();
 
@@ -21,7 +22,7 @@ app.use(cookieParser());
 //cors config
 app.use(
   cors({
-    origin: process.env.CORS_ORIGIN?.split(",") || "http://localhost:3000",
+    origin: env.CORS_ORIGIN?.split(",") || "http://localhost:3000",
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Authorization", "Content-Type"],

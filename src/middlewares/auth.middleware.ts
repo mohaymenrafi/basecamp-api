@@ -3,6 +3,7 @@ import { asyncHandler } from "../utils/async-handler.ts";
 import { ApiError } from "../utils/api-error.ts";
 import jwt from "jsonwebtoken";
 import { User } from "../models/user.models.ts";
+import { env } from "../env.ts";
 
 interface AccessTokenPayload extends jwt.JwtPayload {
   _id: string;
@@ -30,7 +31,7 @@ const verifyJWT = asyncHandler(
     }
     let decoded: string | jwt.JwtPayload;
     try {
-      decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET!);
+      decoded = jwt.verify(token, env.ACCESS_TOKEN_SECRET);
     } catch (err) {
       throw new ApiError(401, "Invalid access token");
     }

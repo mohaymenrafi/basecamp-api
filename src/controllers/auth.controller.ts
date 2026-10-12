@@ -21,6 +21,7 @@ import type {
   ResetPasswordInput,
   ResetPasswordTokenInput,
 } from "../validators/auth.validator.ts";
+import { env } from "../env.ts";
 
 const generateAccessAndRefreshToken = async (
   userId: Types.ObjectId,
@@ -286,10 +287,9 @@ const refreshAccessToken = asyncHandler(async (req: Request, res: Response) => {
   }
 
   try {
-    const decoded = jwt.verify(
-      incomingToken,
-      process.env.REFRESH_TOKEN_SECRET!,
-    ) as { _id: string };
+    const decoded = jwt.verify(incomingToken, env.REFRESH_TOKEN_SECRET) as {
+      _id: string;
+    };
 
     const user = await User.findById(decoded._id);
     if (!user) {
@@ -369,7 +369,7 @@ const forgotPassword = asyncHandler(
 
     await user.save({ validateBeforeSave: false });
 
-    const verificationUrl = `${process.env.FORGOT_PASS_REDIRECT_URL}/${unhashedToken}`;
+    const verificationUrl = `${env.FORGOT_PASS_REDIRECT_URL}/${unhashedToken}`;
 
     await sendEmail({
       email: user.email,

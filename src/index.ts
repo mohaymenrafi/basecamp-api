@@ -1,14 +1,11 @@
+import "dotenv/config";
 import "./db/register-plugins.ts";
-import dotenv from "dotenv";
 import app from "./app.ts";
 
 import { connectDB } from "./db/index.ts";
+import { env } from "./env.ts";
 
-dotenv.config({
-  path: "./.env",
-});
-
-const port = process.env.PORT || 8000;
+const port = env.PORT || 8000;
 
 connectDB()
   .then(() => {

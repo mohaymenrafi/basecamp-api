@@ -1,8 +1,9 @@
 import mongoose from "mongoose";
+import { env } from "../env.ts";
 
 const connectDB = async () => {
   try {
-    await mongoose.connect(process.env.MONGODB_URI!);
+    await mongoose.connect(env.MONGODB_URI!);
     console.log("🚀 MongoDB connected");
   } catch (err) {
     console.error(`❌ Mongo DB connection error: ${err}`);
