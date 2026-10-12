@@ -3,6 +3,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import { env } from "../env.ts";
+import { sha256 } from "../utils/hash.ts";
 
 export interface IUser {
   avatar: {
@@ -132,10 +133,7 @@ userSchema.methods.generateRefreshToken = function () {
 userSchema.methods.generateTemporaryToken = function () {
   const unhashedToken = crypto.randomBytes(20).toString("hex");
 
-  const hashedToken = crypto
-    .createHash("sha256")
-    .update(unhashedToken)
-    .digest("hex");
+  const hashedToken = sha256(unhashedToken);
 
   const tokenExpiry = Date.now() + 20 * 60 * 1000; // 20min
 

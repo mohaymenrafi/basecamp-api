@@ -9,7 +9,7 @@ import {
   sendEmail,
 } from "../utils/mail.ts";
 import { ApiResponse } from "../utils/api-response.ts";
-import crypto from "crypto";
+
 import jwt from "jsonwebtoken";
 import type { TypedRequest } from "../types/request.ts";
 import type {
@@ -22,6 +22,10 @@ import type {
   ResetPasswordTokenInput,
 } from "../validators/auth.validator.ts";
 import { env } from "../env.ts";
+import { sha256 } from "../utils/hash.ts";
+import bcrypt from "bcrypt";
+
+const DUMMY_PASS_HASH = bcrypt.hashSync("dummay-pass", 10);
 
 const SAFE_USER_SELECT =
   "-password -refreshToken -emailVerificationToken -emailVerificationExpiry -forgotPasswordToken -forgotPasswordExpiry";
@@ -39,7 +43,7 @@ const generateAccessAndRefreshToken = async (
     const accessToken = user?.generateAccessToken();
     const refreshToken = user?.generateRefreshToken();
 
-    user.refreshToken = refreshToken;
+    user.refreshToken = sha256(refreshToken);
 
     await user?.save({ validateBeforeSave: false });
 
@@ -75,8 +79,6 @@ const registerUser = asyncHandler(
 
     const { hashedToken, unhashedToken, tokenExpiry } =
       user.generateTemporaryToken();
-
-    await generateAccessAndRefreshToken(user._id);
 
     user.emailVerificationToken = hashedToken;
     user.emailVerificationExpiry = new Date(tokenExpiry);
@@ -126,14 +128,17 @@ const loginUser = asyncHandler(
       $or: [email ? { email } : { username }],
     });
 
+    const credentialError = new ApiError(401, "User credentials are wrong");
+
     if (!user) {
-      throw new ApiError(404, "User does not exist");
+      await bcrypt.compare(password, DUMMY_PASS_HASH);
+      throw credentialError;
     }
 
     const isPasswordCorrect = await user.isPasswordCorrect(password);
 
     if (!isPasswordCorrect) {
-      throw new ApiError(400, "User credentials are wrong");
+      throw credentialError;
     }
 
     const { refreshToken, accessToken } = await generateAccessAndRefreshToken(
@@ -204,10 +209,7 @@ const userVerifyEmail = asyncHandler(
       throw new ApiError(400, "Email verification token is missing");
     }
 
-    const hashedToken = crypto
-      .createHash("sha256")
-      .update(verificationToken)
-      .digest("hex");
+    const hashedToken = sha256(verificationToken);
 
     const user = await User.findOne({
       emailVerificationToken: hashedToken,
@@ -295,7 +297,7 @@ const refreshAccessToken = asyncHandler(async (req: Request, res: Response) => {
       throw new ApiError(401, "Invalid refresh token");
     }
 
-    if (incomingToken !== user.refreshToken) {
+    if (sha256(incomingToken) !== user.refreshToken) {
       throw new ApiError(401, "Refresh token is expired");
     }
 
@@ -359,7 +361,15 @@ const forgotPassword = asyncHandler(
     const user = await User.findOne({ email });
 
     if (!user) {
-      throw new ApiError(400, "Please provide a valid email");
+      return res
+        .status(200)
+        .json(
+          new ApiResponse(
+            200,
+            {},
+            "If an account exists for that email, a reset link has been sent",
+          ),
+        );
     }
 
     const { unhashedToken, hashedToken, tokenExpiry } =
@@ -372,7 +382,7 @@ const forgotPassword = asyncHandler(
 
     const verificationUrl = `${env.FORGOT_PASS_REDIRECT_URL}/${unhashedToken}`;
 
-    await sendEmail({
+    sendEmail({
       email: user.email,
       subject: "Update your password",
       mailgenContent: forgotPassMailgenContent(user.username, verificationUrl),
@@ -384,7 +394,7 @@ const forgotPassword = asyncHandler(
         new ApiResponse(
           200,
           {},
-          "Password reset email has been sent on your email id",
+          "If an account exists for that email, a reset link has been sent",
         ),
       );
   },
@@ -401,13 +411,8 @@ const resetPassword = asyncHandler(
       throw new ApiError(400, "Reset token is missing");
     }
 
-    const hashedToken = crypto
-      .createHash("sha256")
-      .update(resetToken)
-      .digest("hex");
-
     const user = await User.findOne({
-      forgotPasswordToken: hashedToken,
+      forgotPasswordToken: sha256(resetToken),
       forgotPasswordExpiry: { $gt: new Date() },
     });
 
