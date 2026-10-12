@@ -10,7 +10,7 @@ export const createTaskSchema = z.object({
     .min(1, "Task title is required")
     .max(250, "Task title cannot exceed 250 characters"),
   status: z.enum(TASK_STATUS, { error: "Invalid task status" }).optional(),
-  assignedTo: objectId("Assigned user").optional(),
+  assignedTo: objectId("Assigned user").nullable().optional(),
   description: z
     .string()
     .trim()

@@ -111,13 +111,18 @@ const updateTask = asyncHandler(
     }
 
     if (assignedTo !== undefined) {
-      const doesUserExistOnProject = await ProjectMember.exists({
-        projectId,
-        userId: assignedTo,
-      });
+      if (assignedTo !== null) {
+        const doesUserExistOnProject = await ProjectMember.exists({
+          projectId,
+          userId: assignedTo,
+        });
 
-      if (!doesUserExistOnProject) {
-        throw new ApiError(404, "Assigned user is not a member of the project");
+        if (!doesUserExistOnProject) {
+          throw new ApiError(
+            404,
+            "Assigned user is not a member of the project",
+          );
+        }
       }
     }
 
