@@ -11,6 +11,7 @@ import type {
 import { ApiError } from "../utils/api-error.ts";
 import { Notes } from "../models/notes.models.ts";
 import { ApiResponse } from "../utils/api-response.ts";
+import { USER_REF_SELECT } from "../utils/constants.ts";
 
 const createNote = asyncHandler(
   async (
@@ -30,6 +31,7 @@ const createNote = asyncHandler(
       projectId,
       createdBy: req.user._id,
     });
+    await note.populate("createdBy", USER_REF_SELECT);
 
     return res.status(201).json(
       new ApiResponse(
@@ -49,7 +51,7 @@ const getNotes = asyncHandler(
 
     const notes = await Notes.find({
       projectId,
-    });
+    }).populate("createdBy", USER_REF_SELECT);
 
     return res.status(200).json(
       new ApiResponse(200, {
@@ -63,7 +65,10 @@ const getANote = asyncHandler(
   async (req: TypedRequest<{}, UpdateNoteParams>, res: Response) => {
     const { projectId, noteId } = req.params;
 
-    const note = await Notes.findOne({ _id: noteId, projectId });
+    const note = await Notes.findOne({ _id: noteId, projectId }).populate(
+      "createdBy",
+      USER_REF_SELECT,
+    );
     if (!note) {
       throw new ApiError(404, "Note not found");
     }
@@ -92,6 +97,8 @@ const updateNote = asyncHandler(
       note.content = content;
     }
     await note.save();
+    await note.populate("createdBy", USER_REF_SELECT);
+
     return res
       .status(200)
       .json(new ApiResponse(200, { note }, "Note is updated"));

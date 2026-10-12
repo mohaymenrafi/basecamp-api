@@ -39,6 +39,15 @@ const projectMemberSchema = new Schema<IProjectMember, ProjectMemberModel>(
   },
 );
 
+// `user` is the populated User document for `userId`, so the response can keep
+// `userId` as a plain id and expose the user object under its own name.
+projectMemberSchema.virtual("user", {
+  ref: "User",
+  localField: "userId",
+  foreignField: "_id",
+  justOne: true,
+});
+
 projectMemberSchema.index({ projectId: 1, userId: 1 }, { unique: true });
 projectMemberSchema.index({ userId: 1 });
 

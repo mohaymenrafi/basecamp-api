@@ -14,6 +14,7 @@ import { Subtask } from "../models/subtask.models.ts";
 import { ApiResponse } from "../utils/api-response.ts";
 import mongoose from "mongoose";
 import { ProjectMember } from "../models/project-member.models.ts";
+import { USER_REF_SELECT } from "../utils/constants.ts";
 
 const getTasks = asyncHandler(
   async (req: TypedRequest<{}, CreateTaskParamsInput>, res) => {
@@ -23,7 +24,10 @@ const getTasks = asyncHandler(
 
     const { projectId } = req.params;
 
-    const tasks = await Task.find({ projectId });
+    const tasks = await Task.find({ projectId }).populate(
+      "assignedTo createdBy",
+      USER_REF_SELECT,
+    );
 
     return res.status(200).json(new ApiResponse(200, { tasks }));
   },
@@ -62,6 +66,7 @@ const createTask = asyncHandler(
     };
 
     const task = await Task.create(payloadObj);
+    await task.populate("assignedTo createdBy", USER_REF_SELECT);
     return res.status(201).json(
       new ApiResponse(
         201,
@@ -81,7 +86,7 @@ const getATask = asyncHandler(
     const task = await Task.findOne({
       projectId,
       _id: taskId,
-    });
+    }).populate("assignedTo createdBy", USER_REF_SELECT);
     if (!task) {
       throw new ApiError(404, "Task not found in this project");
     }
@@ -123,6 +128,7 @@ const updateTask = asyncHandler(
       }
     }
     await task.save();
+    await task.populate("assignedTo createdBy", USER_REF_SELECT);
 
     return res.status(200).json(new ApiResponse(200, { task }));
   },

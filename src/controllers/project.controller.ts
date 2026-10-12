@@ -17,6 +17,7 @@ import {
 import { Task } from "../models/tasks.models.ts";
 import { Subtask } from "../models/subtask.models.ts";
 import { Notes } from "../models/notes.models.ts";
+import { USER_REF_SELECT } from "../utils/constants.ts";
 
 const createProject = asyncHandler(
   async (req: TypedRequest<CreateProjectInput>, res: Response) => {
@@ -43,6 +44,7 @@ const createProject = asyncHandler(
 
     await mongoose.connection.transaction(async (session) => {
       await project.save({ session });
+
       await ProjectMember.create(
         [
           {
@@ -81,7 +83,7 @@ const getProjects = asyncHandler(async (req: TypedRequest, res: Response) => {
 
   const projects = await Project.find({
     _id: { $in: projectIds },
-  });
+  }).populate("createdBy", USER_REF_SELECT);
 
   // const projects = await ProjectMember.aggregate([
   //   { $match: { userId } },
@@ -113,7 +115,7 @@ const getAProject = asyncHandler(
 
     const project = await Project.findOne({
       _id: projectId,
-    });
+    }).populate("createdBy", USER_REF_SELECT);
     if (!project) {
       throw new ApiError(404, "Project not found");
     }
@@ -160,6 +162,7 @@ const updateProject = asyncHandler(
     }
 
     await project.save();
+    await project.populate("createdBy", USER_REF_SELECT);
 
     return res
       .status(200)

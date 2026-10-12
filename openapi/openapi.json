@@ -3146,7 +3146,7 @@
       "User": {
         "type": "object",
         "properties": {
-          "_id": {
+          "id": {
             "type": "string",
             "pattern": "^[0-9a-fA-F]{24}$"
           },
@@ -3191,23 +3191,17 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "__v": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
           }
         },
         "required": [
-          "_id",
+          "id",
           "username",
           "email",
           "avatar",
           "isEmailVerified",
           "role",
           "createdAt",
-          "updatedAt",
-          "__v"
+          "updatedAt"
         ],
         "additionalProperties": false
       },
@@ -3583,7 +3577,7 @@
       "Project": {
         "type": "object",
         "properties": {
-          "_id": {
+          "id": {
             "type": "string",
             "pattern": "^[0-9a-fA-F]{24}$"
           },
@@ -3594,8 +3588,7 @@
             "type": "string"
           },
           "createdBy": {
-            "type": "string",
-            "pattern": "^[0-9a-fA-F]{24}$"
+            "$ref": "#/components/schemas/UserRef"
           },
           "createdAt": {
             "type": "string",
@@ -3606,20 +3599,47 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "__v": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
           }
         },
         "required": [
-          "_id",
+          "id",
           "name",
           "createdBy",
           "createdAt",
-          "updatedAt",
-          "__v"
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "UserRef": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "username": {
+            "type": "string"
+          },
+          "fullname": {
+            "type": "string"
+          },
+          "avatar": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "localPath": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "avatar"
         ],
         "additionalProperties": false
       },
@@ -3801,7 +3821,7 @@
       "ProjectMember": {
         "type": "object",
         "properties": {
-          "_id": {
+          "id": {
             "type": "string",
             "pattern": "^[0-9a-fA-F]{24}$"
           },
@@ -3812,6 +3832,9 @@
           "userId": {
             "type": "string",
             "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserRef"
           },
           "role": {
             "type": "string",
@@ -3830,21 +3853,16 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "__v": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
           }
         },
         "required": [
-          "_id",
+          "id",
           "projectId",
           "userId",
+          "user",
           "role",
           "createdAt",
-          "updatedAt",
-          "__v"
+          "updatedAt"
         ],
         "additionalProperties": false
       },
@@ -3980,7 +3998,7 @@
       "Task": {
         "type": "object",
         "properties": {
-          "_id": {
+          "id": {
             "type": "string",
             "pattern": "^[0-9a-fA-F]{24}$"
           },
@@ -4006,8 +4024,7 @@
           "assignedTo": {
             "anyOf": [
               {
-                "type": "string",
-                "pattern": "^[0-9a-fA-F]{24}$"
+                "$ref": "#/components/schemas/UserRef"
               },
               {
                 "type": "null"
@@ -4015,8 +4032,7 @@
             ]
           },
           "createdBy": {
-            "type": "string",
-            "pattern": "^[0-9a-fA-F]{24}$"
+            "$ref": "#/components/schemas/UserRef"
           },
           "createdAt": {
             "type": "string",
@@ -4027,15 +4043,10 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "__v": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
           }
         },
         "required": [
-          "_id",
+          "id",
           "projectId",
           "title",
           "description",
@@ -4043,8 +4054,7 @@
           "assignedTo",
           "createdBy",
           "createdAt",
-          "updatedAt",
-          "__v"
+          "updatedAt"
         ],
         "additionalProperties": false
       },
@@ -4268,7 +4278,7 @@
       "Subtask": {
         "type": "object",
         "properties": {
-          "_id": {
+          "id": {
             "type": "string",
             "pattern": "^[0-9a-fA-F]{24}$"
           },
@@ -4287,8 +4297,7 @@
             "type": "boolean"
           },
           "createdBy": {
-            "type": "string",
-            "pattern": "^[0-9a-fA-F]{24}$"
+            "$ref": "#/components/schemas/UserRef"
           },
           "createdAt": {
             "type": "string",
@@ -4299,23 +4308,17 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "__v": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
           }
         },
         "required": [
-          "_id",
+          "id",
           "taskId",
           "projectId",
           "title",
           "isCompleted",
           "createdBy",
           "createdAt",
-          "updatedAt",
-          "__v"
+          "updatedAt"
         ],
         "additionalProperties": false
       },
@@ -4530,7 +4533,7 @@
       "Note": {
         "type": "object",
         "properties": {
-          "_id": {
+          "id": {
             "type": "string",
             "pattern": "^[0-9a-fA-F]{24}$"
           },
@@ -4545,8 +4548,7 @@
             "type": "string"
           },
           "createdBy": {
-            "type": "string",
-            "pattern": "^[0-9a-fA-F]{24}$"
+            "$ref": "#/components/schemas/UserRef"
           },
           "createdAt": {
             "type": "string",
@@ -4557,22 +4559,16 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "__v": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
           }
         },
         "required": [
-          "_id",
+          "id",
           "projectId",
           "title",
           "content",
           "createdBy",
           "createdAt",
-          "updatedAt",
-          "__v"
+          "updatedAt"
         ],
         "additionalProperties": false
       },

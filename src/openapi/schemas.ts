@@ -2,20 +2,20 @@ import * as z from "zod";
 import { PROJECT_ROLE } from "../models/project-member.models.ts";
 import { TASK_STATUS } from "../models/tasks.models.ts";
 
-// Response schemas. They describe what the controllers send today, so Mongo
-// documents keep `_id`, `__v` and `createdAt`/`updatedAt`.
+// Response schemas. They describe what the controllers send after the toJSON
+// plugin (src/db/to-json.plugin.ts): `_id` becomes `id`, `__v` is dropped, and
+// user references are populated into `UserRef` objects.
 
 const id = z.string().regex(/^[0-9a-fA-F]{24}$/);
 
 const timestamps = {
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
-  __v: z.number().int(),
 };
 
 export const userSchema = z
   .object({
-    _id: id,
+    id,
     username: z.string(),
     email: z.string(),
     fullname: z.string().optional(),
@@ -29,21 +29,36 @@ export const userSchema = z
   })
   .meta({ id: "User" });
 
+// A populated user reference. Controllers populate with USER_REF_SELECT, so
+// email and other private fields are never included.
+export const userRefSchema = z
+  .object({
+    id,
+    username: z.string(),
+    fullname: z.string().optional(),
+    avatar: z.object({
+      url: z.string().optional(),
+      localPath: z.string().optional(),
+    }),
+  })
+  .meta({ id: "UserRef" });
+
 export const projectSchema = z
   .object({
-    _id: id,
+    id,
     name: z.string(),
     description: z.string().optional(),
-    createdBy: id,
+    createdBy: userRefSchema,
     ...timestamps,
   })
   .meta({ id: "Project" });
 
 export const projectMemberSchema = z
   .object({
-    _id: id,
+    id,
     projectId: id,
     userId: id,
+    user: userRefSchema,
     role: z.enum(Object.values(PROJECT_ROLE)),
     ...timestamps,
   })
@@ -51,36 +66,36 @@ export const projectMemberSchema = z
 
 export const taskSchema = z
   .object({
-    _id: id,
+    id,
     projectId: id,
     title: z.string(),
     description: z.string(),
     status: z.enum(Object.values(TASK_STATUS)),
-    assignedTo: id.nullable(),
-    createdBy: id,
+    assignedTo: userRefSchema.nullable(),
+    createdBy: userRefSchema,
     ...timestamps,
   })
   .meta({ id: "Task" });
 
 export const subtaskSchema = z
   .object({
-    _id: id,
+    id,
     taskId: id,
     projectId: id,
     title: z.string(),
     isCompleted: z.boolean(),
-    createdBy: id,
+    createdBy: userRefSchema,
     ...timestamps,
   })
   .meta({ id: "Subtask" });
 
 export const noteSchema = z
   .object({
-    _id: id,
+    id,
     projectId: id,
     title: z.string(),
     content: z.string(),
-    createdBy: id,
+    createdBy: userRefSchema,
     ...timestamps,
   })
   .meta({ id: "Note" });

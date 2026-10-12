@@ -37,10 +37,13 @@ type UserModel = Model<IUser, {}, IUserMethods>;
 const userSchema = new Schema<IUser, UserModel, IUserMethods>(
   {
     avatar: {
-      type: {
-        url: String,
-        localPath: String,
-      },
+      type: new Schema(
+        {
+          url: String,
+          localPath: String,
+        },
+        { _id: false },
+      ),
       default: {
         url: `https://placehold.co/200x200`,
         localPath: "",

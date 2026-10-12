@@ -12,6 +12,7 @@ import { Subtask } from "../models/subtask.models.ts";
 import { ApiError } from "../utils/api-error.ts";
 import { ApiResponse } from "../utils/api-response.ts";
 import { Task } from "../models/tasks.models.ts";
+import { USER_REF_SELECT } from "../utils/constants.ts";
 
 const createSubtask = asyncHandler(
   async (
@@ -35,6 +36,8 @@ const createSubtask = asyncHandler(
       taskId,
       createdBy: req.user._id,
     });
+
+    await subtask.populate("createdBy", USER_REF_SELECT);
 
     return res.status(201).json(
       new ApiResponse(
@@ -62,7 +65,7 @@ const getAllSubtasks = asyncHandler(
       .sort({
         createdAt: 1,
       })
-      .lean();
+      .populate("createdBy", USER_REF_SELECT);
 
     return res.status(200).json(new ApiResponse(200, { subtasks }));
   },
@@ -81,7 +84,7 @@ const getASubtask = asyncHandler(
       taskId,
       projectId,
       _id: subtaskId,
-    });
+    }).populate("createdBy", USER_REF_SELECT);
 
     if (!subtask) {
       throw new ApiError(404, "Subtask not found in the task");
@@ -122,6 +125,7 @@ const updateASubtask = asyncHandler(
     }
 
     const updatedSubtask = await subtask.save();
+    await updatedSubtask.populate("createdBy", USER_REF_SELECT);
 
     return res.status(200).json(
       new ApiResponse(200, {

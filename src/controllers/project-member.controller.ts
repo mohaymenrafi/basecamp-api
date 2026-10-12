@@ -14,6 +14,7 @@ import type {
   UpdateProjectMemberParam,
 } from "../validators/project-member.validator.ts";
 import { User } from "../models/user.models.ts";
+import { USER_REF_SELECT } from "../utils/constants.ts";
 
 const getAllProjectMembers = asyncHandler(
   async (req: TypedRequest<{}, GetAProjectParam>, res: Response) => {
@@ -23,7 +24,10 @@ const getAllProjectMembers = asyncHandler(
 
     const projectId = req.params.projectId;
 
-    const members = await ProjectMember.find({ projectId });
+    const members = await ProjectMember.find({ projectId }).populate(
+      "user",
+      USER_REF_SELECT,
+    );
 
     return res
       .status(200)
