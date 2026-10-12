@@ -23,6 +23,9 @@ import type {
 } from "../validators/auth.validator.ts";
 import { env } from "../env.ts";
 
+const SAFE_USER_SELECT =
+  "-password -refreshToken -emailVerificationToken -emailVerificationExpiry -forgotPasswordToken -forgotPasswordExpiry";
+
 const generateAccessAndRefreshToken = async (
   userId: Types.ObjectId,
 ): Promise<{ accessToken: string; refreshToken: string }> => {
@@ -93,9 +96,7 @@ const registerUser = asyncHandler(
     });
     // prepare the user obj to send in response
 
-    const createdUser = await User.findById(user._id).select(
-      "-password -refreshToken -emailVerificationToken -emailVerificationExpiry",
-    );
+    const createdUser = await User.findById(user._id).select(SAFE_USER_SELECT);
 
     if (!createdUser) {
       throw new ApiError(500, "Something went wrong while registering a user");
@@ -139,9 +140,7 @@ const loginUser = asyncHandler(
       user._id,
     );
 
-    const loggedInUser = await User.findById(user._id).select(
-      "-password -refreshToken -emailVerificationToken -emailVerificationExpiry",
-    );
+    const loggedInUser = await User.findById(user._id).select(SAFE_USER_SELECT);
 
     const options = {
       httpOnly: true,
@@ -344,6 +343,8 @@ const changeUserPassword = asyncHandler(
     }
 
     user.password = newPassword;
+    user.refreshToken = undefined;
+
     await user?.save({ validateBeforeSave: false });
     return res
       .status(200)
@@ -417,6 +418,7 @@ const resetPassword = asyncHandler(
     user.password = newPassword;
     user.forgotPasswordExpiry = undefined;
     user.forgotPasswordToken = undefined;
+    user.refreshToken = undefined;
 
     await user.save({ validateBeforeSave: false });
     return res
