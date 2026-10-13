@@ -205,7 +205,7 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Log out and clear the auth cookies",
+        "summary": "Log out of the current device only and clear the auth cookies",
         "security": [
           {
             "cookieAuth": []
@@ -218,6 +218,42 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LogoutUserResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/logout-all": {
+      "post": {
+        "operationId": "logoutAllDevices",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Log out of all devices (ends every session) and clear the auth cookies",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogoutAllDevicesResponse"
                 }
               }
             }
@@ -277,7 +313,7 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Change the password of the logged-in user",
+        "summary": "Change the password of the logged-in user. Ends the sessions of all other devices.",
         "security": [
           {
             "cookieAuth": []
@@ -473,7 +509,7 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Get a new access token from the refresh token cookie",
+        "summary": "Get a new access token and a new refresh token from the refresh token cookie. Each refresh token works one time.",
         "responses": {
           "200": {
             "description": "Success",
@@ -1470,8 +1506,15 @@
                     ]
                   },
                   "assignedTo": {
-                    "type": "string",
-                    "pattern": "^[0-9a-fA-F]{24}$"
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9a-fA-F]{24}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "description": {
                     "type": "string",
@@ -1773,8 +1816,15 @@
                     ]
                   },
                   "assignedTo": {
-                    "type": "string",
-                    "pattern": "^[0-9a-fA-F]{24}$"
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9a-fA-F]{24}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "description": {
                     "type": "string",
@@ -3297,6 +3347,34 @@
         "additionalProperties": false
       },
       "LogoutUserResponse": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "data": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "message": {
+            "type": "string"
+          },
+          "success": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "statusCode",
+          "data",
+          "message",
+          "success"
+        ],
+        "additionalProperties": false
+      },
+      "LogoutAllDevicesResponse": {
         "type": "object",
         "properties": {
           "statusCode": {

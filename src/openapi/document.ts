@@ -181,9 +181,20 @@ export const openApiDocument = createDocument({
       post: op({
         operationId: "logoutUser",
         tag: "Auth",
-        summary: "Log out and clear the auth cookies",
+        summary:
+          "Log out of the current device only and clear the auth cookies",
         auth: true,
         response: { name: "LogoutUser", data: emptyData },
+      }),
+    },
+    "/users/logout-all": {
+      post: op({
+        operationId: "logoutAllDevices",
+        tag: "Auth",
+        summary:
+          "Log out of all devices (ends every session) and clear the auth cookies",
+        auth: true,
+        response: { name: "LogoutAllDevices", data: emptyData },
       }),
     },
     "/users/me": {
@@ -200,7 +211,8 @@ export const openApiDocument = createDocument({
       post: op({
         operationId: "changePassword",
         tag: "Auth",
-        summary: "Change the password of the logged-in user",
+        summary:
+          "Change the password of the logged-in user. Ends the sessions of all other devices.",
         auth: true,
         body: changePasswordSchema,
         response: { name: "ChangePassword", data: emptyData },
@@ -234,7 +246,8 @@ export const openApiDocument = createDocument({
       post: op({
         operationId: "refreshAccessToken",
         tag: "Auth",
-        summary: "Get a new access token from the refresh token cookie",
+        summary:
+          "Get a new access token and a new refresh token from the refresh token cookie. Each refresh token works one time.",
         response: { name: "RefreshAccessToken", data: tokensData },
         errors: [401],
       }),

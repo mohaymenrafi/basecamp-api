@@ -4,11 +4,14 @@ import { ApiError } from "../utils/api-error.ts";
 import jwt from "jsonwebtoken";
 import { User } from "../models/user.models.ts";
 import { env } from "../env.ts";
+import { SAFE_USER_SELECT } from "../utils/constants.ts";
+import { Session } from "../models/session.models.ts";
 
 interface AccessTokenPayload extends jwt.JwtPayload {
   _id: string;
   email: string;
   username: string;
+  sid: string;
 }
 
 function isAccessTokenPayload(
@@ -40,15 +43,23 @@ const verifyJWT = asyncHandler(
       throw new ApiError(401, "Invalid access token");
     }
 
-    const user = await User.findById(decoded._id).select(
-      "-password -refreshToken -forgotPasswordToken -forgotPasswordExpiry -emailVerificationToken -emailVerificationExpiry",
-    );
+    const sessionExists = await Session.exists({
+      _id: decoded.sid,
+      userId: decoded._id,
+    });
+
+    if (!sessionExists) {
+      throw new ApiError(401, "Session expired");
+    }
+
+    const user = await User.findById(decoded._id).select(SAFE_USER_SELECT);
 
     if (!user) {
       throw new ApiError(401, "Invalid access token");
     }
 
     req.user = user;
+    req.sid = decoded.sid;
     next();
   },
 );

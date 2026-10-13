@@ -10,6 +10,7 @@ import {
   refreshAccessToken,
   forgotPassword,
   resetPassword,
+  logoutAllDevices,
 } from "../controllers/auth.controller.ts";
 
 import { validate } from "../middlewares/validator.middleware.ts";
@@ -31,6 +32,7 @@ router
   .post(validate({ body: registerSchema }), registerUser);
 router.route("/login").post(validate({ body: loginSchema }), loginUser);
 router.route("/logout").post(verifyJWT, logoutUser);
+router.route("/logout-all").post(verifyJWT, logoutAllDevices);
 router.route("/me").get(verifyJWT, getCurrentUser);
 router
   .route("/change-password")

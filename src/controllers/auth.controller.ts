@@ -1,8 +1,8 @@
-import { User } from "../models/user.models.ts";
+import { User, type IUser, type IUserMethods } from "../models/user.models.ts";
 import { ApiError } from "../utils/api-error.ts";
 import { asyncHandler } from "../utils/async-handler.ts";
 import { type Request, type Response } from "express";
-import { Types } from "mongoose";
+import { Types, type HydratedDocument } from "mongoose";
 import {
   emailVerificationMailgenContent,
   forgotPassMailgenContent,
@@ -24,36 +24,48 @@ import type {
 import { env } from "../env.ts";
 import { sha256 } from "../utils/hash.ts";
 import bcrypt from "bcrypt";
+import { Session } from "../models/session.models.ts";
+import { DUMMY_PASS_HASH, SAFE_USER_SELECT } from "../utils/constants.ts";
 
-const DUMMY_PASS_HASH = bcrypt.hashSync("dummay-pass", 10);
+const tokenExpiryOf = (refreshToken: string): Date => {
+  const { exp } = jwt.decode(refreshToken) as { exp: number };
+  return new Date(exp * 1000);
+};
 
-const SAFE_USER_SELECT =
-  "-password -refreshToken -emailVerificationToken -emailVerificationExpiry -forgotPasswordToken -forgotPasswordExpiry";
+const baseCookieOptions = {
+  httpOnly: true,
+  sameSite: "lax" as const,
+  secure: env.NODE_ENV === "production",
+  path: "/",
+};
 
-const generateAccessAndRefreshToken = async (
-  userId: Types.ObjectId,
+const cookieOptions = (token: string) => ({
+  ...baseCookieOptions,
+  maxAge: Math.max(tokenExpiryOf(token).getTime() - Date.now(), 0),
+});
+
+const clearCookieOptions = baseCookieOptions;
+
+const createSession = async (
+  user: HydratedDocument<IUser, IUserMethods>,
+  req: Request,
 ): Promise<{ accessToken: string; refreshToken: string }> => {
-  try {
-    const user = await User.findById(userId);
+  const sessionId = new Types.ObjectId();
+  const sid = sessionId.toString();
 
-    if (!user) {
-      throw new ApiError(404, "User not found.");
-    }
+  const accessToken = user.generateAccessToken(sid);
+  const refreshToken = user.generateRefreshToken(sid);
 
-    const accessToken = user?.generateAccessToken();
-    const refreshToken = user?.generateRefreshToken();
+  await Session.create({
+    _id: sessionId,
+    userId: user._id,
+    refreshTokenHash: sha256(refreshToken),
+    userAgent: req.get("user-agent"),
+    ip: req.ip,
+    expiresAt: tokenExpiryOf(refreshToken),
+  });
 
-    user.refreshToken = sha256(refreshToken);
-
-    await user?.save({ validateBeforeSave: false });
-
-    return { accessToken, refreshToken };
-  } catch (error) {
-    throw new ApiError(
-      500,
-      "Something went wrong while generating accessToken or refreshToken.",
-    );
-  }
+  return { accessToken, refreshToken };
 };
 
 const registerUser = asyncHandler(
@@ -141,21 +153,14 @@ const loginUser = asyncHandler(
       throw credentialError;
     }
 
-    const { refreshToken, accessToken } = await generateAccessAndRefreshToken(
-      user._id,
-    );
+    const { refreshToken, accessToken } = await createSession(user, req);
 
     const loggedInUser = await User.findById(user._id).select(SAFE_USER_SELECT);
 
-    const options = {
-      httpOnly: true,
-      secure: true,
-    };
-
     return res
       .status(200)
-      .cookie("accessToken", accessToken, options)
-      .cookie("refreshToken", refreshToken, options)
+      .cookie("accessToken", accessToken, cookieOptions(accessToken))
+      .cookie("refreshToken", refreshToken, cookieOptions(refreshToken))
       .json(
         new ApiResponse(
           200,
@@ -171,28 +176,25 @@ const loginUser = asyncHandler(
 );
 
 const logoutUser = asyncHandler(async (req: Request, res: Response) => {
-  await User.findByIdAndUpdate(
-    req.user?._id,
-    {
-      $set: {
-        refreshToken: "",
-      },
-    },
-    {
-      new: true,
-    },
-  );
-
-  const options = {
-    httpOnly: true,
-    secure: true,
-  };
+  await Session.deleteOne({ _id: req.sid, userId: req.user?._id });
 
   return res
     .status(200)
-    .clearCookie("accessToken", options)
-    .clearCookie("refreshToken", options)
+    .clearCookie("accessToken", clearCookieOptions)
+    .clearCookie("refreshToken", clearCookieOptions)
     .json(new ApiResponse(200, {}, "User logged out"));
+});
+
+const logoutAllDevices = asyncHandler(async (req, res) => {
+  await Session.deleteMany({
+    userId: req.user?._id,
+  });
+
+  return res
+    .status(200)
+    .clearCookie("accessToken", clearCookieOptions)
+    .clearCookie("refreshToken", clearCookieOptions)
+    .json(new ApiResponse(200, {}, "User logged out from all devices"));
 });
 
 const getCurrentUser = asyncHandler(async (req: Request, res: Response) => {
@@ -287,46 +289,69 @@ const refreshAccessToken = asyncHandler(async (req: Request, res: Response) => {
     throw new ApiError(401, "Unauthorized access");
   }
 
+  let decoded;
+
   try {
-    const decoded = jwt.verify(incomingToken, env.REFRESH_TOKEN_SECRET) as {
+    decoded = jwt.verify(incomingToken, env.REFRESH_TOKEN_SECRET) as {
       _id: string;
+      sid: string;
     };
-
-    const user = await User.findById(decoded._id);
-    if (!user) {
-      throw new ApiError(401, "Invalid refresh token");
-    }
-
-    if (sha256(incomingToken) !== user.refreshToken) {
-      throw new ApiError(401, "Refresh token is expired");
-    }
-
-    const { refreshToken, accessToken } = await generateAccessAndRefreshToken(
-      user._id,
-    );
-
-    const options = {
-      secure: true,
-      httpOnly: true,
-    };
-
-    return res
-      .status(200)
-      .cookie("accessToken", accessToken, options)
-      .cookie("refreshToken", refreshToken, options)
-      .json(
-        new ApiResponse(
-          200,
-          {
-            accessToken,
-            refreshToken,
-          },
-          "Access token refreshed",
-        ),
-      );
   } catch (err) {
     throw new ApiError(401, "Invalid refresh token");
   }
+
+  //* backward support before implementing the multiple device support
+  if (!decoded.sid) {
+    throw new ApiError(401, "Invalid refresh token");
+  }
+
+  const user = await User.findById(decoded._id);
+
+  if (!user) {
+    throw new ApiError(401, "Invalid refresh token");
+  }
+
+  const newRefreshToken = user.generateRefreshToken(decoded.sid);
+  const newAccessToken = user.generateAccessToken(decoded.sid);
+
+  const session = await Session.findOneAndUpdate(
+    {
+      _id: decoded.sid,
+      userId: user._id,
+      refreshTokenHash: sha256(incomingToken),
+    },
+    {
+      $set: {
+        refreshTokenHash: sha256(newRefreshToken),
+        lastUsedAt: new Date(),
+        expiresAt: tokenExpiryOf(newRefreshToken),
+      },
+    },
+  );
+
+  if (!session) {
+    await Session.deleteOne({
+      _id: decoded.sid,
+      userId: user._id,
+    });
+
+    throw new ApiError(401, "Refresh token is expired");
+  }
+
+  return res
+    .status(200)
+    .cookie("accessToken", newAccessToken, cookieOptions(newAccessToken))
+    .cookie("refreshToken", newRefreshToken, cookieOptions(newRefreshToken))
+    .json(
+      new ApiResponse(
+        200,
+        {
+          accessToken: newAccessToken,
+          refreshToken: newRefreshToken,
+        },
+        "Access token refreshed",
+      ),
+    );
 });
 
 const changeUserPassword = asyncHandler(
@@ -345,9 +370,12 @@ const changeUserPassword = asyncHandler(
     }
 
     user.password = newPassword;
-    user.refreshToken = undefined;
-
     await user?.save({ validateBeforeSave: false });
+    await Session.deleteMany({
+      userId: user._id,
+      _id: { $ne: req.sid },
+    });
+
     return res
       .status(200)
       .json(new ApiResponse(200, {}, "Password is updated"));
@@ -423,7 +451,6 @@ const resetPassword = asyncHandler(
     user.password = newPassword;
     user.forgotPasswordExpiry = undefined;
     user.forgotPasswordToken = undefined;
-    user.refreshToken = undefined;
 
     await user.save({ validateBeforeSave: false });
     return res
@@ -443,4 +470,5 @@ export {
   refreshAccessToken,
   forgotPassword,
   resetPassword,
+  logoutAllDevices,
 };
