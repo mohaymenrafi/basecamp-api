@@ -15,6 +15,8 @@ import type {
 } from "../validators/project-member.validator.ts";
 import { User } from "../models/user.models.ts";
 import { USER_REF_SELECT } from "../utils/constants.ts";
+import { Task } from "../models/tasks.models.ts";
+import mongoose from "mongoose";
 
 const getAllProjectMembers = asyncHandler(
   async (req: TypedRequest<{}, GetAProjectParam>, res: Response) => {
@@ -143,7 +145,19 @@ const deleteAMember = asyncHandler(
       throw new ApiError(403, "You can't remove yourself from this project");
     }
 
-    await ProjectMember.deleteOne({ projectId, userId });
+    await mongoose.connection.transaction(async (session) => {
+      await Task.updateMany(
+        {
+          projectId,
+          assignedTo: userId,
+        },
+        {
+          $set: { assignedTo: null },
+        },
+        { session },
+      );
+      await ProjectMember.deleteOne({ projectId, userId }, { session });
+    });
 
     return res
       .status(200)

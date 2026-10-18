@@ -1,6 +1,7 @@
 import * as z from "zod";
 import { PROJECT_ROLE } from "../models/project-member.models.ts";
 import { TASK_STATUS } from "../models/tasks.models.ts";
+import { ErrorCode } from "../utils/error-code.ts";
 
 // Response schemas. They describe what the controllers send after the toJSON
 // plugin (src/db/to-json.plugin.ts): `_id` becomes `id`, `__v` is dropped, and
@@ -115,6 +116,8 @@ export const envelope = <T extends z.ZodType>(name: string, data: T) =>
 export const apiErrorResponseSchema = z
   .object({
     success: z.literal(false),
+    statusCode: z.number().int(),
+    code: z.enum(Object.values(ErrorCode) as [ErrorCode, ...ErrorCode[]]),
     message: z.string(),
     errors: z.array(
       z.union([

@@ -25,7 +25,10 @@ import { env } from "../env.ts";
 import { sha256 } from "../utils/hash.ts";
 import bcrypt from "bcrypt";
 import { Session } from "../models/session.models.ts";
-import { DUMMY_PASS_HASH, SAFE_USER_SELECT } from "../utils/constants.ts";
+import { SAFE_USER_SELECT } from "../utils/constants.ts";
+import { ErrorCode } from "../utils/error-code.ts";
+
+const DUMMY_PASS_HASH = bcrypt.hashSync("dummy-pass", 10);
 
 const tokenExpiryOf = (refreshToken: string): Date => {
   const { exp } = jwt.decode(refreshToken) as { exp: number };
@@ -151,6 +154,16 @@ const loginUser = asyncHandler(
 
     if (!isPasswordCorrect) {
       throw credentialError;
+    }
+
+    if (!user.isEmailVerified) {
+      throw new ApiError(
+        403,
+        "Please verify your email before logging in",
+        "",
+        [],
+        ErrorCode.EMAIL_NOT_VERIFIED,
+      );
     }
 
     const { refreshToken, accessToken } = await createSession(user, req);
