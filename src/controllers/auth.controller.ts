@@ -310,6 +310,9 @@ const refreshAccessToken = asyncHandler(async (req: Request, res: Response) => {
       sid: string;
     };
   } catch (err) {
+    if (err instanceof jwt.TokenExpiredError) {
+      throw new ApiError(401, "Refresh token is expired");
+    }
     throw new ApiError(401, "Invalid refresh token");
   }
 
@@ -348,7 +351,10 @@ const refreshAccessToken = asyncHandler(async (req: Request, res: Response) => {
       userId: user._id,
     });
 
-    throw new ApiError(401, "Refresh token is expired");
+    throw new ApiError(
+      401,
+      "Refresh token is already used, please log in again",
+    );
   }
 
   return res
