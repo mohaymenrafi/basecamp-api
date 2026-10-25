@@ -1,5 +1,5 @@
 {
-  "execMap": {
-    "ts": "ts-node"
-  }
+  "watch": ["src"],
+  "ext": "ts,json",
+  "exec": "node src/index.ts"
 }

@@ -1,24 +1,28 @@
 import * as z from "zod";
 import { objectId } from "./common.validator.ts";
 
-export const createProjectSchema = z.object({
+export const createProjectSchema = z.strictObject({
   name: z
     .string({ error: "Project name is required" })
     .trim()
     .min(3, "Project name need to have at least 3 characters")
     .max(100, "Project name can not excced 100 characters"),
-  description: z.string().trim().optional(),
+  description: z
+    .string()
+    .trim()
+    .max(1000, "Project description can not exceed 1000 characters")
+    .optional(),
 });
 
 export type CreateProjectInput = z.infer<typeof createProjectSchema>;
 
-export const getProjectParamSchema = z.object({
+export const getProjectParamSchema = z.strictObject({
   projectId: objectId("Project ID"),
 });
 
 export type GetAProjectParam = z.infer<typeof getProjectParamSchema>;
 
-export const updateProjectSchema = z.object({
+export const updateProjectSchema = z.strictObject({
   name: z
     .string({ error: "Project name is required" })
     .trim()

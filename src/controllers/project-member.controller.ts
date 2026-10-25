@@ -52,7 +52,6 @@ const addProjectMember = asyncHandler(
       throw new ApiError(401, "Unauthorized request");
     }
 
-    const userId = req.user._id;
     const projectId = req.params.projectId;
     const { email, role } = req.body;
 

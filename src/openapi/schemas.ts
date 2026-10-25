@@ -25,7 +25,6 @@ export const userSchema = z
       localPath: z.string().optional(),
     }),
     isEmailVerified: z.boolean(),
-    role: z.enum(["admin", "user", "moderator"]),
     ...timestamps,
   })
   .meta({ id: "User" });

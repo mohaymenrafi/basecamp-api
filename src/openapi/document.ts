@@ -279,7 +279,7 @@ export const openApiDocument = createDocument({
       get: op({
         operationId: "listProjects",
         tag: "Projects",
-        summary: "List the projects created by the logged-in user",
+        summary: "List the projects the logged-in user is a member of",
         auth: true,
         response: {
           name: "ListProjects",

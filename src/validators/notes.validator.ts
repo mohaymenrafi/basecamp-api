@@ -1,7 +1,7 @@
 import z from "zod";
 import { objectId } from "./common.validator.ts";
 
-export const createNoteSchema = z.object({
+export const createNoteSchema = z.strictObject({
   title: z
     .string({ error: "Note title is required" })
     .trim()
@@ -16,7 +16,7 @@ export const createNoteSchema = z.object({
 
 export type CreateNoteInput = z.infer<typeof createNoteSchema>;
 
-export const createNoteParams = z.object({
+export const createNoteParams = z.strictObject({
   projectId: objectId("Project ID"),
 });
 
@@ -37,7 +37,7 @@ export const updateNoteParams = createNoteParams.extend({
 
 export type UpdateNoteParams = z.infer<typeof updateNoteParams>;
 
-export const deleteMultipleNotesSchema = z.object({
+export const deleteMultipleNotesSchema = z.strictObject({
   noteIds: z
     .array(objectId("Note ID"))
     .min(1, "At least one note ID is required"),

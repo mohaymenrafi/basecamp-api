@@ -2,7 +2,7 @@ import * as z from "zod";
 import { PROJECT_ROLE } from "../models/project-member.models.ts";
 import { objectId } from "./common.validator.ts";
 
-export const addProjectMemberSchema = z.object({
+export const addProjectMemberSchema = z.strictObject({
   email: z
     .string({ error: "Email is required" })
     .trim()
@@ -12,7 +12,7 @@ export const addProjectMemberSchema = z.object({
 
 export type AddProjectMemberInput = z.infer<typeof addProjectMemberSchema>;
 
-export const updateProjectMemberParamsSchema = z.object({
+export const updateProjectMemberParamsSchema = z.strictObject({
   projectId: objectId("Project ID"),
   userId: objectId("User ID"),
 });
@@ -21,7 +21,7 @@ export type UpdateProjectMemberParam = z.infer<
   typeof updateProjectMemberParamsSchema
 >;
 
-export const updateProjectMemberSchema = z.object({
+export const updateProjectMemberSchema = z.strictObject({
   role: z.enum([PROJECT_ROLE.ADMIN, PROJECT_ROLE.MEMBER]),
 });
 

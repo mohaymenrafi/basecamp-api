@@ -19,7 +19,6 @@ export interface IUser {
   forgotPasswordExpiry?: Date;
   emailVerificationToken?: string;
   emailVerificationExpiry?: Date;
-  role: "admin" | "user" | "moderator";
 }
 
 export interface IUserMethods {
@@ -64,12 +63,6 @@ const userSchema = new Schema<IUser, UserModel, IUserMethods>(
       unique: true,
       lowercase: true,
       trim: true,
-    },
-    role: {
-      type: String,
-      enum: ["admin", "user", "moderator"],
-      default: "user",
-      required: true,
     },
     fullname: {
       type: String,

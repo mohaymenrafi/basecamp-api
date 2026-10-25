@@ -56,14 +56,3 @@ router.use("/:projectId/tasks", tasksRouter);
 router.use("/:projectId/notes", notesRouter);
 
 export default router;
-
-// {
-//   "username":"test01",
-//   "email":"test01@gmail.com",
-//   "password":"111222"
-// }
-// {
-//   "username":"test02",
-//   "email":"test02@gmail.com",
-//   "password":"111222"
-// }

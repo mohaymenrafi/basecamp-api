@@ -19,6 +19,7 @@ const projectSchema = new Schema<IProject, ProjectModel>(
     description: {
       type: String,
       trim: true,
+      maxLength: 1000,
     },
     createdBy: {
       type: Schema.Types.ObjectId,

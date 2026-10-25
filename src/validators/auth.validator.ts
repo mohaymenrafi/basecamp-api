@@ -1,6 +1,6 @@
 import * as z from "zod";
 
-export const registerSchema = z.object({
+export const registerSchema = z.strictObject({
   email: z
     .string({ error: "Email is required" })
     .trim()
@@ -48,7 +48,7 @@ export const loginSchema = z
 
 export type LoginInput = z.infer<typeof loginSchema>;
 
-export const changePasswordSchema = z.object({
+export const changePasswordSchema = z.strictObject({
   oldPassword: z
     .string({ error: "Password is required" })
     .trim()
@@ -61,7 +61,7 @@ export const changePasswordSchema = z.object({
 
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 
-export const emailVerificationTokenSchema = z.object({
+export const emailVerificationTokenSchema = z.strictObject({
   verificationToken: z.string({ error: "Verification token is required" }),
 });
 
@@ -69,7 +69,7 @@ export type EmailVerificationTokenInput = z.infer<
   typeof emailVerificationTokenSchema
 >;
 
-export const forgotPasswordSchema = z.object({
+export const forgotPasswordSchema = z.strictObject({
   email: z
     .string({ error: "Email is required" })
     .trim()
@@ -78,13 +78,13 @@ export const forgotPasswordSchema = z.object({
 
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 
-export const resetPasswordTokenSchema = z.object({
+export const resetPasswordTokenSchema = z.strictObject({
   resetToken: z.string({ error: "Reset token is required" }),
 });
 
 export type ResetPasswordTokenInput = z.infer<typeof resetPasswordTokenSchema>;
 
-export const resetPasswordSchema = z.object({
+export const resetPasswordSchema = z.strictObject({
   newPassword: z
     .string({ error: "New password is required" })
     .trim()
