@@ -48,6 +48,7 @@ import {
   emptyData,
   envelope,
   noteSchema,
+  projectListItemSchema,
   projectMemberSchema,
   projectSchema,
   subtaskSchema,
@@ -283,7 +284,7 @@ export const openApiDocument = createDocument({
         auth: true,
         response: {
           name: "ListProjects",
-          data: z.object({ projects: z.array(projectSchema) }),
+          data: z.object({ projects: z.array(projectListItemSchema) }),
         },
       }),
       post: op({
@@ -320,10 +321,9 @@ export const openApiDocument = createDocument({
         auth: true,
         params: getProjectParamSchema,
         body: updateProjectSchema,
-        // The controller nests the project in `data.data`.
         response: {
           name: "UpdateProject",
-          data: z.object({ data: projectSchema }),
+          data: z.object({ project: projectSchema }),
         },
         errors: [404, 409],
       }),

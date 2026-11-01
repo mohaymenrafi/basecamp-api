@@ -84,7 +84,8 @@
                   "email",
                   "username",
                   "password"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -337,7 +338,8 @@
                 "required": [
                   "oldPassword",
                   "newPassword"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -553,7 +555,8 @@
                 },
                 "required": [
                   "email"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -622,7 +625,8 @@
                 },
                 "required": [
                   "newPassword"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -677,7 +681,7 @@
         "tags": [
           "Projects"
         ],
-        "summary": "List the projects created by the logged-in user",
+        "summary": "List the projects the logged-in user is a member of",
         "security": [
           {
             "cookieAuth": []
@@ -729,12 +733,14 @@
                     "maxLength": 100
                   },
                   "description": {
-                    "type": "string"
+                    "type": "string",
+                    "maxLength": 1000
                   }
                 },
                 "required": [
                   "name"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -885,7 +891,8 @@
                   "description": {
                     "type": "string"
                   }
-                }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -1127,7 +1134,8 @@
                 "required": [
                   "email",
                   "role"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -1244,7 +1252,8 @@
                 },
                 "required": [
                   "role"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -1523,7 +1532,8 @@
                 },
                 "required": [
                   "title"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -1620,7 +1630,8 @@
                 },
                 "required": [
                   "taskIds"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -1830,7 +1841,8 @@
                     "type": "string",
                     "maxLength": 5000
                   }
-                }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -2106,7 +2118,8 @@
                 },
                 "required": [
                   "title"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -2212,7 +2225,8 @@
                 },
                 "required": [
                   "subtaskIds"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -2419,7 +2433,8 @@
                   "isCompleted": {
                     "type": "boolean"
                   }
-                }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -2689,7 +2704,8 @@
                 "required": [
                   "title",
                   "content"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -2786,7 +2802,8 @@
                 },
                 "required": [
                   "noteIds"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -2977,7 +2994,8 @@
                     "minLength": 1,
                     "maxLength": 5000
                   }
-                }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -3224,14 +3242,6 @@
           "isEmailVerified": {
             "type": "boolean"
           },
-          "role": {
-            "type": "string",
-            "enum": [
-              "admin",
-              "user",
-              "moderator"
-            ]
-          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
@@ -3249,7 +3259,6 @@
           "email",
           "avatar",
           "isEmailVerified",
-          "role",
           "createdAt",
           "updatedAt"
         ],
@@ -3261,6 +3270,24 @@
           "success": {
             "type": "boolean",
             "const": false
+          },
+          "statusCode": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "VALIDATION_FAILED",
+              "UNAUTHORIZED",
+              "EMAIL_NOT_VERIFIED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "RATE_LIMITED",
+              "INTERNAL"
+            ]
           },
           "message": {
             "type": "string"
@@ -3297,6 +3324,8 @@
         },
         "required": [
           "success",
+          "statusCode",
+          "code",
           "message",
           "errors",
           "data"
@@ -3628,7 +3657,7 @@
               "projects": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/components/schemas/Project"
+                  "$ref": "#/components/schemas/ProjectListItem"
                 }
               }
             },
@@ -3652,7 +3681,7 @@
         ],
         "additionalProperties": false
       },
-      "Project": {
+      "ProjectListItem": {
         "type": "object",
         "properties": {
           "id": {
@@ -3666,7 +3695,16 @@
             "type": "string"
           },
           "createdBy": {
-            "$ref": "#/components/schemas/UserRef"
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "myRole": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "admin",
+              "member"
+            ]
           },
           "createdAt": {
             "type": "string",
@@ -3677,47 +3715,22 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "memberCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
           "id",
           "name",
+          "description",
           "createdBy",
+          "myRole",
           "createdAt",
-          "updatedAt"
-        ],
-        "additionalProperties": false
-      },
-      "UserRef": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^[0-9a-fA-F]{24}$"
-          },
-          "username": {
-            "type": "string"
-          },
-          "fullname": {
-            "type": "string"
-          },
-          "avatar": {
-            "type": "object",
-            "properties": {
-              "url": {
-                "type": "string"
-              },
-              "localPath": {
-                "type": "string"
-              }
-            },
-            "additionalProperties": false
-          }
-        },
-        "required": [
-          "id",
-          "username",
-          "avatar"
+          "updatedAt",
+          "memberCount"
         ],
         "additionalProperties": false
       },
@@ -3795,6 +3808,53 @@
         ],
         "additionalProperties": false
       },
+      "Project": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "myRole": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "admin",
+              "member"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "createdBy",
+          "myRole",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
       "UpdateProjectResponse": {
         "type": "object",
         "properties": {
@@ -3806,12 +3866,12 @@
           "data": {
             "type": "object",
             "properties": {
-              "data": {
+              "project": {
                 "$ref": "#/components/schemas/Project"
               }
             },
             "required": [
-              "data"
+              "project"
             ],
             "additionalProperties": false
           },
@@ -3903,16 +3963,8 @@
             "type": "string",
             "pattern": "^[0-9a-fA-F]{24}$"
           },
-          "projectId": {
-            "type": "string",
-            "pattern": "^[0-9a-fA-F]{24}$"
-          },
-          "userId": {
-            "type": "string",
-            "pattern": "^[0-9a-fA-F]{24}$"
-          },
           "user": {
-            "$ref": "#/components/schemas/UserRef"
+            "$ref": "#/components/schemas/MemberUser"
           },
           "role": {
             "type": "string",
@@ -3922,12 +3974,7 @@
               "member"
             ]
           },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "updatedAt": {
+          "joinedAt": {
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
@@ -3935,12 +3982,46 @@
         },
         "required": [
           "id",
-          "projectId",
-          "userId",
           "user",
           "role",
-          "createdAt",
-          "updatedAt"
+          "joinedAt"
+        ],
+        "additionalProperties": false
+      },
+      "MemberUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "username": {
+            "type": "string"
+          },
+          "fullname": {
+            "type": "string"
+          },
+          "avatar": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "localPath": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "avatar",
+          "email"
         ],
         "additionalProperties": false
       },
@@ -4133,6 +4214,39 @@
           "createdBy",
           "createdAt",
           "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "UserRef": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "username": {
+            "type": "string"
+          },
+          "fullname": {
+            "type": "string"
+          },
+          "avatar": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "localPath": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "avatar"
         ],
         "additionalProperties": false
       },

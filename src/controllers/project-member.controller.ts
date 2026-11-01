@@ -14,7 +14,7 @@ import type {
   UpdateProjectMemberParam,
 } from "../validators/project-member.validator.ts";
 import { User } from "../models/user.models.ts";
-import { USER_REF_SELECT } from "../utils/constants.ts";
+import { MEMBER_REF_SELECT } from "../utils/constants.ts";
 import { Task } from "../models/tasks.models.ts";
 import mongoose from "mongoose";
 
@@ -28,7 +28,7 @@ const getAllProjectMembers = asyncHandler(
 
     const members = await ProjectMember.find({ projectId }).populate(
       "user",
-      USER_REF_SELECT,
+      MEMBER_REF_SELECT,
     );
 
     return res
