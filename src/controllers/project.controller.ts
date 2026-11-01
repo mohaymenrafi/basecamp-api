@@ -166,9 +166,7 @@ const updateProject = asyncHandler(
 
     return res
       .status(200)
-      .json(
-        new ApiResponse(200, { data: project }, "Project updated successfully"),
-      );
+      .json(new ApiResponse(200, { project }, "Project updated successfully"));
   },
 );
 

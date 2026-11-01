@@ -1,9 +1,8 @@
 import z from "zod";
 import { objectId } from "./common.validator.ts";
 import { TASK_STATUS } from "../models/tasks.models.ts";
-import type { updateTask } from "../controllers/task.controller.ts";
 
-export const createTaskSchema = z.object({
+export const createTaskSchema = z.strictObject({
   title: z
     .string({ error: "Taks title is required" })
     .trim()
@@ -20,7 +19,7 @@ export const createTaskSchema = z.object({
 
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 
-export const createTaskParams = z.object({
+export const createTaskParams = z.strictObject({
   projectId: objectId("Project ID"),
 });
 
@@ -34,14 +33,14 @@ export const updateTaskSchema = createTaskSchema
 
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
 
-export const updateTaskParams = z.object({
+export const updateTaskParams = z.strictObject({
   projectId: objectId("Project ID"),
   taskId: objectId("Task ID"),
 });
 
 export type UpdateTaskParamsInput = z.infer<typeof updateTaskParams>;
 
-export const deleteMultipleTaskSchema = z.object({
+export const deleteMultipleTaskSchema = z.strictObject({
   taskIds: z
     .array(objectId("Task ID"))
     .min(1, "At least one task ID is required"),

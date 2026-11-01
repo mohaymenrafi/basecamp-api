@@ -10,6 +10,7 @@ import projectsRouter from "./routes/project.routes.ts";
 
 import cookieParser from "cookie-parser";
 import { env } from "./env.ts";
+import { ApiError } from "./utils/api-error.ts";
 
 const app: Express = express();
 
@@ -38,6 +39,10 @@ app.use("/api/v1/projects", projectsRouter);
 
 app.get("/", (req, res) => {
   res.status(200).send("Welcome to Basecamp");
+});
+
+app.use((req, res, next) => {
+  next(new ApiError(404, `Route ${req.method} ${req.originalUrl} not found`));
 });
 
 app.use(errorHandler);

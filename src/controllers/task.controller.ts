@@ -124,7 +124,7 @@ const updateTask = asyncHandler(
 
         if (!doesUserExistOnProject) {
           throw new ApiError(
-            404,
+            400,
             "Assigned user is not a member of the project",
           );
         }

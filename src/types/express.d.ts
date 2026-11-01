@@ -5,6 +5,7 @@ declare global {
   namespace Express {
     interface Request {
       user?: HydratedDocument<IUser, IUserMethods>;
+      sid?: string;
     }
   }
 }

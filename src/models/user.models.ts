@@ -3,6 +3,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import { env } from "../env.ts";
+import { sha256 } from "../utils/hash.ts";
 
 export interface IUser {
   avatar: {
@@ -14,18 +15,16 @@ export interface IUser {
   fullname?: string;
   password: string;
   isEmailVerified: boolean;
-  refreshToken?: string;
   forgotPasswordToken?: string;
   forgotPasswordExpiry?: Date;
   emailVerificationToken?: string;
   emailVerificationExpiry?: Date;
-  role: "admin" | "user" | "moderator";
 }
 
 export interface IUserMethods {
   isPasswordCorrect(password: string): Promise<boolean>;
-  generateAccessToken(): string;
-  generateRefreshToken(): string;
+  generateAccessToken(sid: string): string;
+  generateRefreshToken(sid: string): string;
   generateTemporaryToken(): {
     unhashedToken: string;
     hashedToken: string;
@@ -65,12 +64,6 @@ const userSchema = new Schema<IUser, UserModel, IUserMethods>(
       lowercase: true,
       trim: true,
     },
-    role: {
-      type: String,
-      enum: ["admin", "user", "moderator"],
-      default: "user",
-      required: true,
-    },
     fullname: {
       type: String,
       trim: true,
@@ -83,9 +76,7 @@ const userSchema = new Schema<IUser, UserModel, IUserMethods>(
       type: Boolean,
       default: false,
     },
-    refreshToken: {
-      type: String,
-    },
+
     forgotPasswordToken: {
       type: String,
     },
@@ -113,9 +104,9 @@ userSchema.methods.isPasswordCorrect = async function (password: string) {
   return await bcrypt.compare(password, this.password);
 };
 
-userSchema.methods.generateAccessToken = function () {
+userSchema.methods.generateAccessToken = function (sid: string) {
   return jwt.sign(
-    { _id: this._id, email: this.email, username: this.username },
+    { _id: this._id, email: this.email, username: this.username, sid },
     env.ACCESS_TOKEN_SECRET,
     {
       expiresIn: env.ACCESS_TOKEN_EXPIRY as jwt.SignOptions["expiresIn"],
@@ -123,19 +114,17 @@ userSchema.methods.generateAccessToken = function () {
   );
 };
 
-userSchema.methods.generateRefreshToken = function () {
-  return jwt.sign({ _id: this._id }, env.REFRESH_TOKEN_SECRET, {
+userSchema.methods.generateRefreshToken = function (sid: string) {
+  return jwt.sign({ _id: this._id, sid }, env.REFRESH_TOKEN_SECRET, {
     expiresIn: env.REFRESH_TOKEN_EXPIRY as jwt.SignOptions["expiresIn"],
+    jwtid: crypto.randomUUID(),
   });
 };
 
 userSchema.methods.generateTemporaryToken = function () {
   const unhashedToken = crypto.randomBytes(20).toString("hex");
 
-  const hashedToken = crypto
-    .createHash("sha256")
-    .update(unhashedToken)
-    .digest("hex");
+  const hashedToken = sha256(unhashedToken);
 
   const tokenExpiry = Date.now() + 20 * 60 * 1000; // 20min
 

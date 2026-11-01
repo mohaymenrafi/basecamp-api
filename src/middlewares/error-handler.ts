@@ -50,7 +50,9 @@ const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   }
 
   return res.status(error.statusCode).json({
+    statusCode: error.statusCode,
     success: error.success,
+    code: error.code,
     message: error.message,
     errors: error.errors,
     data: error.data,

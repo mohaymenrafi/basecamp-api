@@ -1,7 +1,7 @@
 import z from "zod";
 import { objectId } from "./common.validator.ts";
 
-export const createSubtaskSchema = z.object({
+export const createSubtaskSchema = z.strictObject({
   title: z
     .string({ error: "Title is required" })
     .trim()
@@ -12,7 +12,7 @@ export const createSubtaskSchema = z.object({
 
 export type CreateSubtaskInput = z.infer<typeof createSubtaskSchema>;
 
-export const subtaskParamsSchema = z.object({
+export const subtaskParamsSchema = z.strictObject({
   projectId: objectId("Project ID"),
   taskId: objectId("Task ID"),
 });
@@ -33,7 +33,7 @@ export const updateSubtaskSchema = createSubtaskSchema
 
 export type UpdateSubtaskInput = z.infer<typeof updateSubtaskSchema>;
 
-export const deleteMultipleSubtaskSchema = z.object({
+export const deleteMultipleSubtaskSchema = z.strictObject({
   subtaskIds: z
     .array(objectId("Subtask ID"))
     .min(1, "At least one subtask ID is required"),
