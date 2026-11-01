@@ -24,6 +24,7 @@ const requireProjectRole = (...roles: PROJECT_ROLE[]) =>
         "Forbidden: You don't have permission to do this",
       );
     }
+    req.member = member;
     next();
   });
 

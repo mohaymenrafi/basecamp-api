@@ -30,6 +30,8 @@ const envSchema = z.object({
   MAILTRAP_SMTP_PASS: z.string().min(1),
 
   FORGOT_PASS_REDIRECT_URL: z.url(),
+
+  FRONTEND_URL: z.url(),
 });
 
 const parsed = envSchema.safeParse(process.env);

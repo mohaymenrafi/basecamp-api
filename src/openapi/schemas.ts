@@ -43,24 +43,39 @@ export const userRefSchema = z
   })
   .meta({ id: "UserRef" });
 
+const projectRoleSchema = z.enum(Object.values(PROJECT_ROLE));
+
+// Target shape from backlog section 9.1: `createdBy` is a plain id, and
+// `myRole` is the logged-in user's role in the project.
 export const projectSchema = z
   .object({
     id,
     name: z.string(),
-    description: z.string().optional(),
-    createdBy: userRefSchema,
+    description: z.string(),
+    createdBy: id,
+    myRole: projectRoleSchema,
     ...timestamps,
   })
   .meta({ id: "Project" });
 
+// `GET /projects` adds the member count.
+export const projectListItemSchema = projectSchema
+  .extend({ memberCount: z.number().int() })
+  .meta({ id: "ProjectListItem" });
+
+// The user inside a member row. Members also expose `email` (see
+// MEMBER_REF_SELECT), which `UserRef` never has.
+export const memberUserSchema = userRefSchema
+  .extend({ email: z.string() })
+  .meta({ id: "MemberUser" });
+
+// Target shape from backlog section 9.1: `id` is the membership id.
 export const projectMemberSchema = z
   .object({
     id,
-    projectId: id,
-    userId: id,
-    user: userRefSchema,
-    role: z.enum(Object.values(PROJECT_ROLE)),
-    ...timestamps,
+    user: memberUserSchema,
+    role: projectRoleSchema,
+    joinedAt: z.iso.datetime(),
   })
   .meta({ id: "ProjectMember" });
 

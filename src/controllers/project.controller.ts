@@ -77,31 +77,39 @@ const getProjects = asyncHandler(async (req: TypedRequest, res: Response) => {
 
   const userId = req.user._id;
 
-  const projectIds = await ProjectMember.find({
+  const memberships = await ProjectMember.find({
     userId,
-  }).distinct("projectId");
+  })
+    .select("projectId role")
+    .lean();
 
-  const projects = await Project.find({
-    _id: { $in: projectIds },
-  }).populate("createdBy", USER_REF_SELECT);
+  const projectIds = memberships.map((m) => m.projectId);
 
-  // const projects = await ProjectMember.aggregate([
-  //   { $match: { userId } },
-  //   {
-  //     $lookup: {
-  //       from: "projects",
-  //       localField: "projectId",
-  //       foreignField: "_id",
-  //       as: "project",
-  //     },
-  //   },
-  //   { $unwind: "$project" },
-  //   { $replaceRoot: { newRoot: "$project" } },
-  // ]);
+  const roleByProject = new Map(
+    memberships.map((m) => [String(m.projectId), m.role]),
+  );
+
+  const [projects, counts] = await Promise.all([
+    Project.find({ _id: { $in: projectIds } })
+      .populate("createdBy", USER_REF_SELECT)
+      .lean(),
+    ProjectMember.aggregate([
+      { $match: { projectId: { $in: projectIds } } },
+      { $group: { _id: "$projectId", count: { $sum: 1 } } },
+    ]),
+  ]);
+
+  const countByProject = new Map(counts.map((c) => [String(c._id), c.count]));
+
+  const result = projects.map((p) => ({
+    ...p,
+    myRole: roleByProject.get(String(p._id)),
+    memberCount: countByProject.get(String(p._id)) ?? 0,
+  }));
 
   return res.status(200).json(
     new ApiResponse(200, {
-      projects,
+      projects: result,
     }),
   );
 });
@@ -119,7 +127,9 @@ const getAProject = asyncHandler(
     if (!project) {
       throw new ApiError(404, "Project not found");
     }
-    return res.status(200).json(new ApiResponse(200, { project }));
+    return res
+      .status(200)
+      .json(new ApiResponse(200, { project, role: req.member?.role }));
   },
 );
 
