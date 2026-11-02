@@ -3,6 +3,7 @@ import { validate } from "../middlewares/validator.middleware.ts";
 import {
   createProjectSchema,
   getProjectParamSchema,
+  getProjectsQuerySchema,
   updateProjectSchema,
 } from "../validators/project.validator.ts";
 import {
@@ -26,7 +27,7 @@ router.use(verifyJWT);
 
 router
   .route("/")
-  .get(getProjects)
+  .get(validate({ query: getProjectsQuerySchema }), getProjects)
   .post(validate({ body: createProjectSchema }), createProject);
 
 router

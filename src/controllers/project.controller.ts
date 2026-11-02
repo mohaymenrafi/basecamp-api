@@ -5,6 +5,7 @@ import { asyncHandler } from "../utils/async-handler.ts";
 import type {
   CreateProjectInput,
   GetAProjectParam,
+  GetProjectsQuery,
   updateProjectInput,
 } from "../validators/project.validator.ts";
 import { Project } from "../models/project.models.ts";
@@ -70,49 +71,74 @@ const createProject = asyncHandler(
   },
 );
 
-const getProjects = asyncHandler(async (req: TypedRequest, res: Response) => {
-  if (!req.user) {
-    throw new ApiError(401, "Unauthorized request");
-  }
+const getProjects = asyncHandler(
+  async (req: TypedRequest<{}, {}, GetProjectsQuery>, res: Response) => {
+    if (!req.user) {
+      throw new ApiError(401, "Unauthorized request");
+    }
 
-  const userId = req.user._id;
+    const userId = req.user._id;
+    const { page, limit } = req.query;
+    const skip = (page - 1) * limit;
 
-  const memberships = await ProjectMember.find({
-    userId,
-  })
-    .select("projectId role")
-    .lean();
+    const memberships = await ProjectMember.find({
+      userId,
+    })
+      .select("projectId role")
+      .lean();
 
-  const projectIds = memberships.map((m) => m.projectId);
+    const projectIds = memberships.map((m) => m.projectId);
 
-  const roleByProject = new Map(
-    memberships.map((m) => [String(m.projectId), m.role]),
-  );
+    const roleByProject = new Map(
+      memberships.map((m) => [String(m.projectId), m.role]),
+    );
 
-  const [projects, counts] = await Promise.all([
-    Project.find({ _id: { $in: projectIds } })
-      .populate("createdBy", USER_REF_SELECT)
-      .lean(),
-    ProjectMember.aggregate([
-      { $match: { projectId: { $in: projectIds } } },
+    const filter = { _id: { $in: projectIds } };
+
+    const [projects, total] = await Promise.all([
+      Project.find(filter)
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(skip)
+        .limit(limit)
+        .populate("createdBy", USER_REF_SELECT),
+
+      Project.countDocuments(filter),
+    ]);
+
+    const pageIds = projects.map((p) => p._id);
+
+    const counts = await ProjectMember.aggregate([
+      { $match: { projectId: { $in: pageIds } } },
       { $group: { _id: "$projectId", count: { $sum: 1 } } },
-    ]),
-  ]);
+    ]);
 
-  const countByProject = new Map(counts.map((c) => [String(c._id), c.count]));
+    const countByProject = new Map(counts.map((c) => [String(c._id), c.count]));
 
-  const result = projects.map((p) => ({
-    ...p,
-    myRole: roleByProject.get(String(p._id)),
-    memberCount: countByProject.get(String(p._id)) ?? 0,
-  }));
+    const result = projects.map((p) => {
+      return {
+        ...p.toJSON(),
+        myRole: roleByProject.get(String(p._id)),
+        memberCount: countByProject.get(String(p._id)) ?? 0,
+      };
+    });
 
-  return res.status(200).json(
-    new ApiResponse(200, {
-      projects: result,
-    }),
-  );
-});
+    const totalPages = Math.ceil(total / limit);
+
+    return res.status(200).json(
+      new ApiResponse(200, {
+        projects: result,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages,
+          hasNextPage: page < totalPages,
+          hasPrevPage: page > 1,
+        },
+      }),
+    );
+  },
+);
 
 const getAProject = asyncHandler(
   async (req: TypedRequest<{}, GetAProjectParam>, res: Response) => {

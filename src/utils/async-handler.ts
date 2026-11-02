@@ -14,9 +14,17 @@ const asyncHandler = <
     res: Response<ResBody>,
     next: NextFunction,
   ) => unknown,
-): RequestHandler<P, ResBody, ReqBody, ReqQuery> => {
+): RequestHandler<P, ResBody, ReqBody> => {
   return (req, res, next) => {
-    Promise.resolve(requestHandler(req, res, next)).catch(next);
+    // req.query is typed as ParsedQs by Express; the validate middleware
+    // has already replaced it with the parsed ReqQuery shape
+    Promise.resolve(
+      requestHandler(
+        req as unknown as Request<P, ResBody, ReqBody, ReqQuery>,
+        res,
+        next,
+      ),
+    ).catch(next);
   };
 };
 
