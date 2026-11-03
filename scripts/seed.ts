@@ -313,6 +313,35 @@ extraProjects.forEach(([name, description], i) => {
   });
 });
 
+// Extra projects owned by alice so she has enough to page through
+// (these 15 + Website Redesign = 16 owned, plus Mobile App as a member).
+for (let n = 1; n <= 15; n++) {
+  const name = `Alice Project ${String(n).padStart(2, "0")}`;
+  const helper = pick(n);
+  projectSeeds.push({
+    name,
+    description: `Pagination test project #${n} owned by alice.`,
+    owner: "alice",
+    members: [{ user: helper, role: PROJECT_ROLE.MEMBER }],
+    notes: [
+      {
+        title: `${name} overview`,
+        content: `Scope and goals for ${name}.`,
+        by: "alice",
+      },
+    ],
+    tasks: [
+      {
+        title: taskTitles[n % taskTitles.length]!,
+        description: `Part of ${name}.`,
+        status: statuses[n % statuses.length]!,
+        assignee: n % 2 === 0 ? "alice" : helper,
+        subtasks: [],
+      },
+    ],
+  });
+}
+
 async function clearPreviousSeed() {
   const oldUsers = await User.find({
     email: { $regex: `${SEED_EMAIL_DOMAIN.replace(".", "\\.")}$` },
