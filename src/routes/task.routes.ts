@@ -4,6 +4,7 @@ import {
   createTaskParams,
   createTaskSchema,
   deleteMultipleTaskSchema,
+  getTaskQuerySchema,
   updateTaskParams,
   updateTaskSchema,
 } from "../validators/task.validator.ts";
@@ -25,7 +26,7 @@ const router = Router({ mergeParams: true });
 router
   .route("/")
   .get(
-    validate({ params: createTaskParams }),
+    validate({ params: createTaskParams, query: getTaskQuerySchema }),
     requireProjectRole(
       PROJECT_ROLE.ADMIN,
       PROJECT_ROLE.MEMBER,

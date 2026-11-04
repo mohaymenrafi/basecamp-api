@@ -3,7 +3,6 @@ import { validate } from "../middlewares/validator.middleware.ts";
 import {
   createProjectSchema,
   getProjectParamSchema,
-  getProjectsQuerySchema,
   updateProjectSchema,
 } from "../validators/project.validator.ts";
 import {
@@ -20,6 +19,7 @@ import memberRouter from "../routes/member.routes.ts";
 import notesRouter from "../routes/notes.routes.ts";
 import { requireProjectRole } from "../middlewares/member.middleware.ts";
 import { PROJECT_ROLE } from "../models/project-member.models.ts";
+import { getPaginateQuerySchema } from "../validators/shared.validator.ts";
 
 const router = Router();
 
@@ -27,7 +27,7 @@ router.use(verifyJWT);
 
 router
   .route("/")
-  .get(validate({ query: getProjectsQuerySchema }), getProjects)
+  .get(validate({ query: getPaginateQuerySchema }), getProjects)
   .post(validate({ body: createProjectSchema }), createProject);
 
 router

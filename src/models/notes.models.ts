@@ -30,6 +30,8 @@ const notesSchema = new Schema(
   },
 );
 
+notesSchema.index({ projectId: 1, createdAt: -1, _id: -1 });
+
 export type INotes = InferSchemaType<typeof notesSchema>;
 
 export const Notes = mongoose.model("Notes", notesSchema);

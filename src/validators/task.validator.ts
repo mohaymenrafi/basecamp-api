@@ -1,6 +1,16 @@
 import z from "zod";
 import { objectId } from "./common.validator.ts";
 import { TASK_STATUS } from "../models/tasks.models.ts";
+import { getPaginateQuerySchema } from "./shared.validator.ts";
+
+export const TASK_SORT_FIELDS = [
+  'createdAt',
+  '-createdAt',
+  'updatedAt',
+  '-updatedAt',
+  'title',
+  '-title'
+] as const
 
 export const createTaskSchema = z.strictObject({
   title: z
@@ -47,3 +57,15 @@ export const deleteMultipleTaskSchema = z.strictObject({
 });
 
 export type DeleteMultipleTaskInput = z.infer<typeof deleteMultipleTaskSchema>;
+
+export const getTaskQuerySchema = getPaginateQuerySchema.extend({
+  status: z.enum(TASK_STATUS).optional(),
+  sort: z.enum(TASK_SORT_FIELDS).default('-createdAt'),
+  assignedTo: z
+    .union([objectId("Assigned user"), z.literal("unassigned")], {
+      error: "assignedTo must be a user ID or 'unassigned'",
+    })
+    .optional(),
+});
+
+export type GetTaskQueryParams = z.infer<typeof getTaskQuerySchema>;

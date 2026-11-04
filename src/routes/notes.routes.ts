@@ -18,6 +18,7 @@ import {
 } from "../validators/notes.validator.ts";
 import { requireProjectRole } from "../middlewares/member.middleware.ts";
 import { PROJECT_ROLE } from "../models/project-member.models.ts";
+import { getPaginateQuerySchema } from "../validators/shared.validator.ts";
 
 const router = Router({ mergeParams: true });
 
@@ -32,7 +33,11 @@ const adminOrOwner = requireProjectRole(PROJECT_ROLE.ADMIN, PROJECT_ROLE.OWNER);
 
 router
   .route("/")
-  .get(validate({ params: createNoteParams }), anyMember, getNotes)
+  .get(
+    validate({ params: createNoteParams, query: getPaginateQuerySchema }),
+    anyMember,
+    getNotes,
+  )
   .post(
     validate({ params: createNoteParams, body: createNoteSchema }),
     anyMember,

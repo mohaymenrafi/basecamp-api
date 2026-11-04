@@ -5,31 +5,87 @@ import type {
   CreateTaskInput,
   CreateTaskParamsInput,
   DeleteMultipleTaskInput,
+  GetTaskQueryParams,
   UpdateTaskInput,
   UpdateTaskParamsInput,
 } from "../validators/task.validator.ts";
 import { ApiError } from "../utils/api-error.ts";
-import { Task } from "../models/tasks.models.ts";
+import { Task, type ITask } from "../models/tasks.models.ts";
 import { Subtask } from "../models/subtask.models.ts";
 import { ApiResponse } from "../utils/api-response.ts";
-import mongoose from "mongoose";
+import mongoose, { type QueryFilter } from "mongoose";
 import { ProjectMember } from "../models/project-member.models.ts";
 import { USER_REF_SELECT } from "../utils/constants.ts";
+import { paginate } from "../utils/paginate.ts";
 
 const getTasks = asyncHandler(
-  async (req: TypedRequest<{}, CreateTaskParamsInput>, res) => {
+  async (
+    req: TypedRequest<{}, CreateTaskParamsInput, GetTaskQueryParams>,
+    res,
+  ) => {
     if (!req.user) {
       throw new ApiError(401, "Unauthorized request");
     }
 
     const { projectId } = req.params;
+    const { page, limit, assignedTo, status, sort } = req.query;
 
-    const tasks = await Task.find({ projectId }).populate(
-      "assignedTo createdBy",
-      USER_REF_SELECT,
+    const filter: QueryFilter<ITask> = { projectId };
+    if (status) filter.status = status;
+    if (assignedTo) {
+      filter.assignedTo = assignedTo === "unassigned" ? null : assignedTo;
+    }
+
+    const desc = sort.startsWith("-");
+    const field = desc ? sort.slice(1) : sort;
+
+    const { items: tasks, pagination } = await paginate({
+      model: Task,
+      filter,
+      page,
+      limit,
+      populate: [
+        { path: "assignedTo", select: USER_REF_SELECT },
+        { path: "createdBy", select: USER_REF_SELECT },
+      ],
+      sort: { [field]: desc ? -1 : 1, _id: desc ? -1 : 1 },
+    });
+
+    const taskIds = tasks.map((t) => t._id);
+
+    const counts = await Subtask.aggregate<{
+      _id: mongoose.Types.ObjectId;
+      total: number;
+      done: number;
+    }>([
+      {
+        $match: {
+          projectId: new mongoose.Types.ObjectId(projectId),
+          taskId: { $in: taskIds },
+        },
+      },
+
+      {
+        $group: {
+          _id: "$taskId",
+          total: { $sum: 1 },
+          done: { $sum: { $cond: ["$isCompleted", 1, 0] } },
+        },
+      },
+    ]);
+
+    const countMap = new Map(
+      counts.map((c) => [c._id.toString(), { total: c.total, done: c.done }]),
     );
 
-    return res.status(200).json(new ApiResponse(200, { tasks }));
+    const tasksWithCount = tasks.map((task) => ({
+      ...task.toJSON(),
+      subtaskCount: countMap.get(task._id.toString()) ?? { total: 0, done: 0 },
+    }));
+
+    return res
+      .status(200)
+      .json(new ApiResponse(200, { tasks: tasksWithCount, pagination }));
   },
 );
 
@@ -95,7 +151,25 @@ const getATask = asyncHandler(
     if (!task) {
       throw new ApiError(404, "Task not found in this project");
     }
-    return res.status(200).json(new ApiResponse(200, { task }));
+
+    const subtasks = await Subtask.find({ taskId, projectId }).sort({
+      createdAt: 1,
+    });
+
+    const done = subtasks.filter((subtask) => subtask.isCompleted).length;
+
+    return res.status(200).json(
+      new ApiResponse(200, {
+        task: {
+          ...task.toJSON(),
+          subtaskCount: {
+            total: subtasks.length,
+            done,
+          },
+          subtasks,
+        },
+      }),
+    );
   },
 );
 

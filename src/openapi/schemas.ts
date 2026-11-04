@@ -104,6 +104,29 @@ export const subtaskSchema = z
   })
   .meta({ id: "Subtask" });
 
+const subtaskCountSchema = z
+  .object({
+    total: z.number().int(),
+    done: z.number().int(),
+  })
+  .meta({ id: "SubtaskCount" });
+
+// `GET /tasks` adds the subtask progress to every task.
+export const taskListItemSchema = taskSchema
+  .extend({ subtaskCount: subtaskCountSchema })
+  .meta({ id: "TaskListItem" });
+
+// `GET /tasks/:taskId` adds the progress and the subtasks themselves. The
+// subtasks are not populated here, so `createdBy` is a plain id.
+export const taskDetailSchema = taskSchema
+  .extend({
+    subtaskCount: subtaskCountSchema,
+    subtasks: z.array(
+      subtaskSchema.extend({ createdBy: id }).meta({ id: "TaskDetailSubtask" }),
+    ),
+  })
+  .meta({ id: "TaskDetail" });
+
 export const noteSchema = z
   .object({
     id,
@@ -114,6 +137,18 @@ export const noteSchema = z
     ...timestamps,
   })
   .meta({ id: "Note" });
+
+// Sent by list endpoints next to the items (src/utils/paginate.ts).
+export const paginationSchema = z
+  .object({
+    total: z.number().int(),
+    totalPages: z.number().int(),
+    hasNextPage: z.boolean(),
+    hasPrevPage: z.boolean(),
+    page: z.number().int(),
+    limit: z.number().int(),
+  })
+  .meta({ id: "Pagination" });
 
 // Every success response is an ApiResponse: { statusCode, data, message, success }.
 export const envelope = <T extends z.ZodType>(name: string, data: T) =>

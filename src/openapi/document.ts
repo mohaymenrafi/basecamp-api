@@ -25,6 +25,7 @@ import {
   createTaskParams,
   createTaskSchema,
   deleteMultipleTaskSchema,
+  getTaskQuerySchema,
   updateTaskParams,
   updateTaskSchema,
 } from "../validators/task.validator.ts";
@@ -42,16 +43,20 @@ import {
   updateNoteParams,
   updateNoteSchema,
 } from "../validators/notes.validator.ts";
+import { getPaginateQuerySchema } from "../validators/shared.validator.ts";
 import {
   apiErrorResponseSchema,
   deletedCountData,
   emptyData,
   envelope,
   noteSchema,
+  paginationSchema,
   projectListItemSchema,
   projectMemberSchema,
   projectSchema,
   subtaskSchema,
+  taskDetailSchema,
+  taskListItemSchema,
   taskSchema,
   tokensData,
   userSchema,
@@ -63,6 +68,7 @@ type Op = {
   summary: string;
   /** Request validators, the same ones the `validate` middleware uses. */
   params?: z.ZodObject;
+  query?: z.ZodObject;
   body?: z.ZodObject;
   /** Response `data` payload. The envelope schema is named `<Name>Response`. */
   response: { status?: 200 | 201; name: string; data: z.ZodType };
@@ -84,14 +90,17 @@ const errorDescriptions = {
 const op = (o: Op): ZodOpenApiOperationObject => {
   const errors = new Set(o.errors);
   if (o.auth) errors.add(401);
-  if (o.params || o.body) errors.add(422);
+  if (o.params || o.query || o.body) errors.add(422);
 
   return {
     operationId: o.operationId,
     tags: [o.tag],
     summary: o.summary,
     ...(o.auth && { security: [{ cookieAuth: [] }] }),
-    requestParams: o.params && { path: o.params },
+    requestParams: (o.params || o.query) && {
+      ...(o.params && { path: o.params }),
+      ...(o.query && { query: o.query }),
+    },
     requestBody: o.body && {
       content: { "application/json": { schema: o.body } },
     },
@@ -282,9 +291,13 @@ export const openApiDocument = createDocument({
         tag: "Projects",
         summary: "List the projects the logged-in user is a member of",
         auth: true,
+        query: getPaginateQuerySchema,
         response: {
           name: "ListProjects",
-          data: z.object({ projects: z.array(projectListItemSchema) }),
+          data: z.object({
+            projects: z.array(projectListItemSchema),
+            pagination: paginationSchema,
+          }),
         },
       }),
       post: op({
@@ -397,9 +410,13 @@ export const openApiDocument = createDocument({
         summary: "List the tasks of a project",
         auth: true,
         params: createTaskParams,
+        query: getTaskQuerySchema,
         response: {
           name: "ListTasks",
-          data: z.object({ tasks: z.array(taskSchema) }),
+          data: z.object({
+            tasks: z.array(taskListItemSchema),
+            pagination: paginationSchema,
+          }),
         },
         errors: [...memberOnly],
       }),
@@ -435,7 +452,10 @@ export const openApiDocument = createDocument({
         summary: "Get a task",
         auth: true,
         params: updateTaskParams,
-        response: { name: "GetTask", data: z.object({ task: taskSchema }) },
+        response: {
+          name: "GetTask",
+          data: z.object({ task: taskDetailSchema }),
+        },
         errors: [...memberOnly],
       }),
       patch: op({
@@ -543,9 +563,13 @@ export const openApiDocument = createDocument({
         summary: "List the notes of a project",
         auth: true,
         params: createNoteParams,
+        query: getPaginateQuerySchema,
         response: {
           name: "ListNotes",
-          data: z.object({ notes: z.array(noteSchema) }),
+          data: z.object({
+            notes: z.array(noteSchema),
+            pagination: paginationSchema,
+          }),
         },
         errors: [...memberOnly],
       }),

@@ -5,7 +5,6 @@ import { asyncHandler } from "../utils/async-handler.ts";
 import type {
   CreateProjectInput,
   GetAProjectParam,
-  GetProjectsQuery,
   updateProjectInput,
 } from "../validators/project.validator.ts";
 import { Project } from "../models/project.models.ts";
@@ -19,6 +18,8 @@ import { Task } from "../models/tasks.models.ts";
 import { Subtask } from "../models/subtask.models.ts";
 import { Notes } from "../models/notes.models.ts";
 import { USER_REF_SELECT } from "../utils/constants.ts";
+import type { GetPaginateQuery } from "../validators/shared.validator.ts";
+import { paginate } from "../utils/paginate.ts";
 
 const createProject = asyncHandler(
   async (req: TypedRequest<CreateProjectInput>, res: Response) => {
@@ -72,14 +73,13 @@ const createProject = asyncHandler(
 );
 
 const getProjects = asyncHandler(
-  async (req: TypedRequest<{}, {}, GetProjectsQuery>, res: Response) => {
+  async (req: TypedRequest<{}, {}, GetPaginateQuery>, res: Response) => {
     if (!req.user) {
       throw new ApiError(401, "Unauthorized request");
     }
 
     const userId = req.user._id;
     const { page, limit } = req.query;
-    const skip = (page - 1) * limit;
 
     const memberships = await ProjectMember.find({
       userId,
@@ -95,15 +95,14 @@ const getProjects = asyncHandler(
 
     const filter = { _id: { $in: projectIds } };
 
-    const [projects, total] = await Promise.all([
-      Project.find(filter)
-        .sort({ createdAt: -1, _id: -1 })
-        .skip(skip)
-        .limit(limit)
-        .populate("createdBy", USER_REF_SELECT),
-
-      Project.countDocuments(filter),
-    ]);
+    const { items: projects, pagination } = await paginate({
+      model: Project,
+      filter,
+      page,
+      limit,
+      sort: { createdAt: -1, _id: -1 },
+      populate: { path: "createdBy", select: USER_REF_SELECT },
+    });
 
     const pageIds = projects.map((p) => p._id);
 
@@ -122,19 +121,10 @@ const getProjects = asyncHandler(
       };
     });
 
-    const totalPages = Math.ceil(total / limit);
-
     return res.status(200).json(
       new ApiResponse(200, {
         projects: result,
-        pagination: {
-          page,
-          limit,
-          total,
-          totalPages,
-          hasNextPage: page < totalPages,
-          hasPrevPage: page > 1,
-        },
+        pagination,
       }),
     );
   },

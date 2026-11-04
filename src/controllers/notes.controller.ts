@@ -12,6 +12,8 @@ import { ApiError } from "../utils/api-error.ts";
 import { Notes } from "../models/notes.models.ts";
 import { ApiResponse } from "../utils/api-response.ts";
 import { USER_REF_SELECT } from "../utils/constants.ts";
+import type { GetPaginateQuery } from "../validators/shared.validator.ts";
+import { paginate } from "../utils/paginate.ts";
 
 const createNote = asyncHandler(
   async (
@@ -46,16 +48,32 @@ const createNote = asyncHandler(
 );
 
 const getNotes = asyncHandler(
-  async (req: TypedRequest<{}, CreateNoteParamInput>, res) => {
+  async (
+    req: TypedRequest<{}, CreateNoteParamInput, GetPaginateQuery>,
+    res,
+  ) => {
+    if (!req.user) {
+      throw new ApiError(401, "Unauthorized request");
+    }
     const { projectId } = req.params;
+    const { page, limit } = req.query;
 
-    const notes = await Notes.find({
-      projectId,
-    }).populate("createdBy", USER_REF_SELECT);
+    const filter = { projectId };
+
+    const { items: notes, pagination } = await paginate({
+      model: Notes,
+      filter,
+      page,
+      limit,
+      sort: { createdAt: -1, _id: -1 },
+      populate: { path: "createdBy", select: USER_REF_SELECT },
+      select: "-content",
+    });
 
     return res.status(200).json(
       new ApiResponse(200, {
         notes,
+        pagination,
       }),
     );
   },
