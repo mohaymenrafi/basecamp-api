@@ -1,0 +1,6 @@
+version: 2
+
+secret:
+  # Test files only contain dummy fixture credentials (e.g. password123).
+  ignored-paths:
+    - "tests/**"

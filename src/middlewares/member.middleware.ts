@@ -16,9 +16,15 @@ const requireProjectRole = (...roles: PROJECT_ROLE[]) =>
     const member = await ProjectMember.findOne({
       projectId,
       userId,
-      role: { $in: roles },
+      // role: { $in: roles }, because if we find by role it'll always throw 404
+      // and member check will be dead code
     });
+
     if (!member) {
+      throw new ApiError(404, "Project not found");
+    }
+
+    if (!roles.includes(member.role)) {
       throw new ApiError(
         403,
         "Forbidden: You don't have permission to do this",
