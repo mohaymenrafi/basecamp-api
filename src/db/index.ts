@@ -1,12 +1,13 @@
 import mongoose from "mongoose";
 import { env } from "../env.ts";
+import { logger } from "../utils/logger.ts";
 
 const connectDB = async () => {
   try {
     await mongoose.connect(env.MONGODB_URI!);
-    console.log("🚀 MongoDB connected");
+    logger.info("MongoDB connected");
   } catch (err) {
-    console.error(`❌ Mongo DB connection error: ${err}`);
+    logger.fatal({ err }, "Mongo DB connection failed");
     process.exit(1);
   }
 };

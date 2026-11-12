@@ -1,8 +1,14 @@
+// This file runs before the logger exists (the logger reads LOG_LEVEL from
+// here), so it uses console.error for its one startup message. Keep it.
+
 import z from "zod";
 
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]),
   PORT: z.coerce.number().int().positive().default(8000),
+  LOG_LEVEL: z
+    .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
+    .default("info"),
   CORS_ORIGIN: z
     .string()
     .default("http://localhost:3000")

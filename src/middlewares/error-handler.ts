@@ -40,7 +40,7 @@ const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   }
 
   if (error.statusCode >= 500) {
-    console.error(`[${req.method} ${req.originalUrl}]`, err);
+    res.err = err;
 
     // Unknown errors can carry DB or library details. Only messages we
     // wrote ourselves (thrown as ApiError) are safe to show in production.

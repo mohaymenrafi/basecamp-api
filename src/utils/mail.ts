@@ -1,6 +1,7 @@
 import Mailgen, { type Content } from "mailgen";
 import nodemailer from "nodemailer";
 import { env } from "../env.ts";
+import { getLogger } from "./request-context.ts";
 
 type SendEmailOptions = {
   email: string;
@@ -39,10 +40,10 @@ const sendEmail = async (options: SendEmailOptions) => {
   try {
     await transporter.sendMail(mail);
   } catch (error) {
-    console.error(
-      "Email service failed silently. Make sure that you have provided MAILTRAP credentials in the .env file",
+    getLogger().error(
+      { err: error, subject: options.subject },
+      "Email send failed. Check the MAILTRAP_* settings in .env",
     );
-    console.error(error);
   }
 };
 

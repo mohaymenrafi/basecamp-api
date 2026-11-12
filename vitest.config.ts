@@ -7,7 +7,6 @@ export default defineConfig({
     hookTimeout: 60_000,
     testTimeout: 15_000,
     clearMocks: true,
-    // reporters: ["verbose"],
     env: {
       NODE_ENV: "test",
       MONGODB_URI: "mongodb://placeholder-not-used",
@@ -21,6 +20,7 @@ export default defineConfig({
       MAILTRAP_SMTP_PASS: "test",
       FORGOT_PASS_REDIRECT_URL: "http://localhost:3000/reset-password",
       FRONTEND_URL: "http://localhost:3000",
+      LOG_LEVEL: "silent",
     },
   },
 });

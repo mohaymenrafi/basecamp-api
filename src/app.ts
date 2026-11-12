@@ -11,10 +11,12 @@ import projectsRouter from "./routes/project.routes.ts";
 import cookieParser from "cookie-parser";
 import { env } from "./env.ts";
 import { ApiError } from "./utils/api-error.ts";
+import { requestLogger } from "./middlewares/request-logger.ts";
 
 const app: Express = express();
 
 // basic config
+app.use(requestLogger);
 app.use(express.json({ limit: "16kb" }));
 app.use(express.urlencoded({ extended: true, limit: "16kb" }));
 app.use(express.static("public"));
@@ -26,7 +28,8 @@ app.use(
     origin: env.CORS_ORIGIN,
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Authorization", "Content-Type"],
+    allowedHeaders: ["Authorization", "Content-Type", "X-Request-Id"],
+    exposedHeaders: ["X-Request-Id"],
   }),
 );
 
