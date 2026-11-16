@@ -21,6 +21,7 @@ export default defineConfig({
       FORGOT_PASS_REDIRECT_URL: "http://localhost:3000/reset-password",
       FRONTEND_URL: "http://localhost:3000",
       LOG_LEVEL: "silent",
+      AUTH_RATE_LIMIT_MAX: "1000",
     },
   },
 });

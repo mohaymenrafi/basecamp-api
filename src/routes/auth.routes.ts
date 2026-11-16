@@ -24,13 +24,21 @@ import {
   resetPasswordSchema,
   resetPasswordTokenSchema,
 } from "../validators/auth.validator.ts";
+import {
+  forgotPasswordLimiter,
+  loginLimiter,
+  registerLimiter,
+  resendVerificationLimiter,
+} from "../middlewares/rate-limit.ts";
 
 const router = Router();
 
 router
   .route("/register")
-  .post(validate({ body: registerSchema }), registerUser);
-router.route("/login").post(validate({ body: loginSchema }), loginUser);
+  .post(registerLimiter, validate({ body: registerSchema }), registerUser);
+router
+  .route("/login")
+  .post(loginLimiter, validate({ body: loginSchema }), loginUser);
 router.route("/logout").post(verifyJWT, logoutUser);
 router.route("/logout-all").post(verifyJWT, logoutAllDevices);
 router.route("/me").get(verifyJWT, getCurrentUser);
@@ -43,14 +51,18 @@ router
   );
 router
   .route("/resend-email-verification")
-  .post(verifyJWT, resendUserVerifyEmail);
+  .post(resendVerificationLimiter, verifyJWT, resendUserVerifyEmail);
 router
   .route("/verify-email/:verificationToken")
   .get(validate({ params: emailVerificationTokenSchema }), userVerifyEmail);
 router.route("/refresh-token").post(refreshAccessToken);
 router
   .route("/forgot-password")
-  .post(validate({ body: forgotPasswordSchema }), forgotPassword);
+  .post(
+    forgotPasswordLimiter,
+    validate({ body: forgotPasswordSchema }),
+    forgotPassword,
+  );
 router
   .route("/reset-password/:resetToken")
   .post(

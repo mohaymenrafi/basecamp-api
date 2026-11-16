@@ -12,11 +12,18 @@ import cookieParser from "cookie-parser";
 import { env } from "./env.ts";
 import { ApiError } from "./utils/api-error.ts";
 import { requestLogger } from "./middlewares/request-logger.ts";
+import helmet from "helmet";
+import compression from "compression";
+import { noStore } from "./middlewares/no-store.ts";
 
 const app: Express = express();
 
+app.set("trust proxy", env.TRUST_PROXY || false);
+
 // basic config
 app.use(requestLogger);
+app.use(helmet());
+app.use(compression());
 app.use(express.json({ limit: "16kb" }));
 app.use(express.urlencoded({ extended: true, limit: "16kb" }));
 app.use(express.static("public"));
@@ -28,17 +35,22 @@ app.use(
     origin: env.CORS_ORIGIN,
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Authorization", "Content-Type", "X-Request-Id"],
-    exposedHeaders: ["X-Request-Id"],
+    allowedHeaders: [
+      "Authorization",
+      "Content-Type",
+      "X-Request-Id",
+      "X-Socket-Id",
+    ],
+    exposedHeaders: ["X-Request-Id", "Retry-After"],
   }),
 );
 
 app.get("/api/v1/openapi.json", (_req, res) => {
   res.json(openApiDocument);
 });
-app.use("/api/v1/health", healthcheckRouter);
-app.use("/api/v1/users", authRouter);
-app.use("/api/v1/projects", projectsRouter);
+app.use("/api/v1/health", noStore, healthcheckRouter);
+app.use("/api/v1/users", noStore, authRouter);
+app.use("/api/v1/projects", noStore, projectsRouter);
 
 app.get("/", (req, res) => {
   res.status(200).send("Welcome to Basecamp");

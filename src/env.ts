@@ -23,6 +23,11 @@ const envSchema = z.object({
         "CORS_ORIGIN cannot be * because credentials are enabled. List explicit origins, comma-separated.",
     }),
 
+  TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+
+  AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(5),
+  AUTH_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
+
   MONGODB_URI: z.string().min(1),
 
   ACCESS_TOKEN_SECRET: z.string().min(16),

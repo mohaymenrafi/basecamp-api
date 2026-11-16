@@ -12,4 +12,25 @@ const connectDB = async () => {
   }
 };
 
-export { connectDB };
+const checkDB = async (timeoutMs = 2000) => {
+  const db = mongoose.connection.db;
+  if (mongoose.connection.readyState !== 1 || !db) {
+    throw new Error("MongoDB is not connected");
+  }
+
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`MongoDB ping timed out after ${timeoutMs} ms`)),
+      timeoutMs,
+    );
+  });
+
+  try {
+    await Promise.race([db.admin().ping(), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+export { connectDB, checkDB };
