@@ -19,10 +19,13 @@ import { sha256 } from "../src/utils/hash.ts";
 const PASSWORD = "Password123!";
 const SEED_EMAIL_DOMAIN = "@seed.test";
 
-if (env.NODE_ENV === "production") {
-  console.error("Refusing to seed with NODE_ENV=production");
-  process.exit(1);
-}
+// The account behind the frontend's "Try the demo" button. The password is
+// public on purpose: this account only ever holds seed data.
+export const DEMO_USER = {
+  username: "alice",
+  email: `alice${SEED_EMAIL_DOMAIN}`,
+  password: PASSWORD,
+} as const;
 
 const userSeeds = [
   { username: "alice", fullname: "Alice Johnson", verified: true },
@@ -367,8 +370,9 @@ async function clearPreviousSeed() {
   await User.deleteMany({ _id: { $in: userIds } });
 }
 
-async function seed() {
-  await mongoose.connect(env.MONGODB_URI);
+// Needs an open mongoose connection. Removes the previous seed data (only
+// @seed.test users and what they own), then inserts it again.
+export async function seedDatabase() {
   await clearPreviousSeed();
 
   // Created one by one so the pre-save hook hashes the password.
@@ -472,30 +476,38 @@ async function seed() {
     }
   }
 
-  console.log(
-    `Seeded ${users.size} users, ${sessionOwners.length} sessions, and`,
-    counts,
-  );
-  console.log(
-    `Log in as <username>${SEED_EMAIL_DOMAIN} (password: ${PASSWORD}), e.g.`,
-  );
-  console.log(
-    `  ${userSeeds
-      .map((u) => u.username)
-      .slice(0, 5)
-      .join(", ")}, ...`,
-  );
-  console.log(
-    `Unverified emails: ${userSeeds
-      .filter((u) => !u.verified)
-      .map((u) => u.username)
-      .join(", ")}`,
-  );
+  return { users: users.size, sessions: sessionOwners.length, ...counts };
 }
 
-seed()
-  .catch((err) => {
+async function main() {
+  if (env.NODE_ENV === "production") {
+    console.error("Refusing to seed with NODE_ENV=production");
+    process.exitCode = 1;
+    return;
+  }
+
+  await mongoose.connect(env.MONGODB_URI);
+  try {
+    const counts = await seedDatabase();
+    console.log("Seeded", counts);
+    console.log(
+      `Demo login: ${DEMO_USER.username} (or ${DEMO_USER.email}) / ${DEMO_USER.password}`,
+    );
+    console.log(
+      `Every user: <username>${SEED_EMAIL_DOMAIN} with the same password. Unverified: ${userSeeds
+        .filter((u) => !u.verified)
+        .map((u) => u.username)
+        .join(", ")}`,
+    );
+  } finally {
+    await mongoose.disconnect();
+  }
+}
+
+// Run only when started as a script (`pnpm seed`), not when a test imports it.
+if (import.meta.main) {
+  main().catch((err) => {
     console.error("Seed failed:", err);
     process.exitCode = 1;
-  })
-  .finally(() => mongoose.disconnect());
+  });
+}
