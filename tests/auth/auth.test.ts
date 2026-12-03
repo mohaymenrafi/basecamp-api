@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import app from "../../src/app.ts";
-import { sendEmail } from "../../src/utils/mail.ts";
+import {
+  emailQueue,
+  ENQUEUE_TIMEOUT_MS,
+} from "../../src/queues/email.queue.ts";
 import { User } from "../../src/models/user.models.ts";
 import {
   createUser,
@@ -29,9 +32,49 @@ describe("POST /users/register", () => {
     expect(res.body.data.user.password).toBeUndefined();
 
     // assert:side effects
-    expect(sendEmail).toHaveBeenCalledOnce();
+    expect(emailQueue.add).toHaveBeenCalledOnce();
+    expect(emailQueue.add).toHaveBeenCalledWith(
+      "verifyEmail",
+      expect.objectContaining({
+        template: "verifyEmail",
+        to: "alice@test.com",
+        vars: expect.objectContaining({ username: "alice" }),
+      }),
+    );
     const idDb = await User.findOne({ email: "alice@test.com" });
     expect(idDb?.isEmailVerified).toBe(false);
+  });
+
+  it("still registers the user when the email cannot be queued (Redis down)", async () => {
+    vi.mocked(emailQueue.add).mockRejectedValueOnce(
+      new Error("Connection is closed"),
+    );
+
+    const res = await request(app).post(`${API}/register`).send({
+      email: "bob@test.com",
+      username: "bob",
+      password: "password123",
+    });
+
+    expect(res.status).toBe(201);
+    expect(await User.exists({ email: "bob@test.com" })).toBeTruthy();
+  });
+
+  it("does not hang when Redis never answers", async () => {
+    // BullMQ waits forever for a first connection; enqueueEmail must give up.
+    vi.mocked(emailQueue.add).mockImplementationOnce(
+      () => new Promise(() => {}),
+    );
+
+    const started = Date.now();
+    const res = await request(app).post(`${API}/register`).send({
+      email: "carol@test.com",
+      username: "carol",
+      password: "password123",
+    });
+
+    expect(res.status).toBe(201);
+    expect(Date.now() - started).toBeLessThan(ENQUEUE_TIMEOUT_MS + 2_000);
   });
 });
 
@@ -130,14 +173,18 @@ describe("POST /users/forgot-password", () => {
       .send({ email: "nobody@test.com" });
 
     expect(unknownUser.status).toBe(200);
-    expect(sendEmail).not.toHaveBeenCalled();
+    expect(emailQueue.add).not.toHaveBeenCalled();
 
     const knownUser = await request(app)
       .post(`${API}/forgot-password`)
       .send({ email });
 
     expect(knownUser.status).toBe(200);
-    expect(sendEmail).toHaveBeenCalledOnce();
+    expect(emailQueue.add).toHaveBeenCalledOnce();
+    expect(emailQueue.add).toHaveBeenCalledWith(
+      "forgotPassword",
+      expect.objectContaining({ template: "forgotPassword", to: email }),
+    );
 
     expect(unknownUser.body.message).toBeDefined();
     expect(unknownUser.body.message).toBe(knownUser.body.message);

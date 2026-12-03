@@ -3,7 +3,7 @@ import request from "supertest";
 import app from "../../src/app.ts";
 import { createProject, createUserAndLogin } from "../helpers/factories.ts";
 import { Project } from "../../src/models/project.models.ts";
-import { sendEmail } from "../../src/utils/mail.ts";
+import { emailQueue } from "../../src/queues/email.queue.ts";
 import { getLogger } from "../../src/utils/request-context.ts";
 
 const logs = vi.hoisted(() => [] as Record<string, any>[]);
@@ -121,9 +121,10 @@ describe("request log line", () => {
 describe("getLogger() deep inside the code", () => {
   it("carries the request id without being passed req", async () => {
     const { user } = await createUserAndLogin();
-    vi.mocked(sendEmail).mockImplementationOnce(async () => {
+    vi.mocked(emailQueue.add).mockImplementationOnce(async () => {
       await new Promise((r) => setTimeout(r, 5)); // a real await, so ALS must survive it
-      getLogger().error("email send failed");
+      getLogger().error("email queue failed");
+      throw new Error("queue down");
     });
 
     const res = await request(app)
@@ -131,10 +132,23 @@ describe("getLogger() deep inside the code", () => {
       .send({ email: user.email });
     const id = res.headers["x-request-id"];
 
-    // forgot-password does NOT await sendEmail, so this line arrives after the response
-    await vi.waitFor(() => {
-      expect(linesFor(id).map((l) => l.msg)).toContain("email send failed");
-    });
+    const msgs = linesFor(id).map((l) => l.msg);
+    expect(msgs).toContain("email queue failed");
+    // enqueueEmail's own catch also logs with the same request id
+    expect(msgs).toContain("Could not queue email");
+  });
+
+  it("puts the request id on the job, so worker logs can be matched", async () => {
+    const { user } = await createUserAndLogin();
+
+    const res = await request(app)
+      .post("/api/v1/users/forgot-password")
+      .send({ email: user.email });
+
+    expect(emailQueue.add).toHaveBeenCalledWith(
+      "forgotPassword",
+      expect.objectContaining({ requestId: res.headers["x-request-id"] }),
+    );
   });
 });
 

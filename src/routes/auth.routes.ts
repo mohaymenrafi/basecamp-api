@@ -51,7 +51,11 @@ router
   );
 router
   .route("/resend-email-verification")
-  .post(resendVerificationLimiter, verifyJWT, resendUserVerifyEmail);
+  .post(
+    resendVerificationLimiter,
+    validate({ body: forgotPasswordSchema }),
+    resendUserVerifyEmail,
+  );
 router
   .route("/verify-email/:verificationToken")
   .get(validate({ params: emailVerificationTokenSchema }), userVerifyEmail);

@@ -233,10 +233,11 @@ export const openApiDocument = createDocument({
       post: op({
         operationId: "resendEmailVerification",
         tag: "Auth",
-        summary: "Send the verification email again",
-        auth: true,
+        summary:
+          "Send the verification email again. Answers 200 for an unknown email, so it does not reveal which emails have accounts.",
+        body: forgotPasswordSchema,
         response: { name: "ResendEmailVerification", data: emptyData },
-        errors: [400, 404],
+        errors: [400],
       }),
     },
     "/users/verify-email/{verificationToken}": {

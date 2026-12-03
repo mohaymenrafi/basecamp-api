@@ -404,12 +404,25 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Send the verification email again",
-        "security": [
-          {
-            "cookieAuth": []
+        "summary": "Send the verification email again. Answers 200 for an unknown email, so it does not reveal which emails have accounts.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email"
+                ],
+                "additionalProperties": false
+              }
+            }
           }
-        ],
+        },
         "responses": {
           "200": {
             "description": "Success",
@@ -431,18 +444,8 @@
               }
             }
           },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found",
+          "422": {
+            "description": "Validation failed",
             "content": {
               "application/json": {
                 "schema": {

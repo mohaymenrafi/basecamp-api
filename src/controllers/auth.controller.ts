@@ -3,11 +3,7 @@ import { ApiError } from "../utils/api-error.ts";
 import { asyncHandler } from "../utils/async-handler.ts";
 import { type Request, type Response } from "express";
 import { Types, type HydratedDocument } from "mongoose";
-import {
-  emailVerificationMailgenContent,
-  forgotPassMailgenContent,
-  sendEmail,
-} from "../utils/mail.ts";
+
 import { ApiResponse } from "../utils/api-response.ts";
 
 import jwt from "jsonwebtoken";
@@ -27,6 +23,9 @@ import bcrypt from "bcrypt";
 import { Session } from "../models/session.models.ts";
 import { SAFE_USER_SELECT } from "../utils/constants.ts";
 import { ErrorCode } from "../utils/error-code.ts";
+
+import { getLogger } from "../utils/request-context.ts";
+import { enqueueEmail } from "../queues/email.queue.ts";
 
 const DUMMY_PASS_HASH = bcrypt.hashSync("dummy-pass", 10);
 
@@ -102,15 +101,19 @@ const registerUser = asyncHandler(
 
     const verificationUrl = `${req.protocol}://${req.get("host")}/api/v1/users/verify-email/${unhashedToken}`;
 
-    // send email
-    await sendEmail({
-      email: user.email,
-      subject: "Verify your account",
-      mailgenContent: emailVerificationMailgenContent(
-        user.username,
-        verificationUrl,
-      ),
-    });
+    try {
+      await enqueueEmail({
+        template: "verifyEmail",
+        to: user.email,
+        vars: { username: user.username, url: verificationUrl },
+      });
+    } catch (err) {
+      getLogger().error(
+        { err },
+        "Failed to send the email to verify the account",
+      );
+    }
+
     // prepare the user obj to send in response
 
     const createdUser = await User.findById(user._id).select(SAFE_USER_SELECT);
@@ -254,11 +257,20 @@ const userVerifyEmail = asyncHandler(
 );
 
 const resendUserVerifyEmail = asyncHandler(
-  async (req: Request, res: Response) => {
-    const user = await User.findById(req.user?._id);
+  async (req: TypedRequest<ForgotPasswordInput>, res: Response) => {
+    const { email } = req.body;
+    const user = await User.findOne({ email });
 
     if (!user) {
-      throw new ApiError(404, "User does not exist");
+      return res
+        .status(200)
+        .json(
+          new ApiResponse(
+            200,
+            {},
+            "If an account exists and isn't verified, a verification link has been sent",
+          ),
+        );
     }
 
     const isVerified = user.isEmailVerified;
@@ -277,20 +289,26 @@ const resendUserVerifyEmail = asyncHandler(
 
     const verificationUrl = `${req.protocol}://${req.get("host")}/api/v1/users/verify-email/${unhashedToken}`;
 
-    // send email
-    await sendEmail({
-      email: user.email,
-      subject: "Verify your account",
-      mailgenContent: emailVerificationMailgenContent(
-        user.username,
-        verificationUrl,
-      ),
-    });
-
+    try {
+      await enqueueEmail({
+        template: "verifyEmail",
+        to: user.email,
+        vars: { username: user.username, url: verificationUrl },
+      });
+    } catch (err) {
+      getLogger().error(
+        { err },
+        "Failed to send the email to verify the account",
+      );
+    }
     return res
       .status(200)
       .json(
-        new ApiResponse(200, {}, "Verification email is send successfully"),
+        new ApiResponse(
+          200,
+          {},
+          "If an account exists and isn't verified, a verification link has been sent",
+        ),
       );
   },
 );
@@ -428,12 +446,15 @@ const forgotPassword = asyncHandler(
     await user.save({ validateBeforeSave: false });
 
     const verificationUrl = `${env.FORGOT_PASS_REDIRECT_URL}/${unhashedToken}`;
-
-    sendEmail({
-      email: user.email,
-      subject: "Update your password",
-      mailgenContent: forgotPassMailgenContent(user.username, verificationUrl),
-    });
+    try {
+      await enqueueEmail({
+        template: "forgotPassword",
+        to: user.email,
+        vars: { username: user.username, url: verificationUrl },
+      });
+    } catch (err) {
+      getLogger().error({ err }, "Failed to send the email to reset password");
+    }
 
     return res
       .status(200)

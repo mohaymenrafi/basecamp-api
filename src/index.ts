@@ -7,6 +7,7 @@ import { env } from "./env.ts";
 import { logger } from "./utils/logger.ts";
 import { createShutdown } from "./utils/shutdown.ts";
 import mongoose from "mongoose";
+import { emailQueue } from "./queues/email.queue.ts";
 
 const port = env.PORT || 8000;
 
@@ -31,7 +32,9 @@ connectDB()
     });
     const shutdown = createShutdown({
       server,
-      closeDb: () => mongoose.disconnect(),
+      closeDb: async () => {
+        (await emailQueue.close(), await mongoose.disconnect());
+      },
     });
     process.on("SIGTERM", () => void shutdown("SIGTERM"));
     process.on("SIGINT", () => void shutdown("SIGINT"));

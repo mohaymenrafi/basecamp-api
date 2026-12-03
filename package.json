@@ -7,6 +7,8 @@
   "scripts": {
     "start": "node src/index.ts",
     "dev": "nodemon",
+    "worker":"node src/workers/email.worker.ts",
+    "worker:dev":"node --watch src/workers/email.worker.ts",
     "seed": "node scripts/seed.ts",
     "openapi:generate": "node scripts/generate-openapi.ts",
     "test:watch": "vitest",
@@ -39,6 +41,7 @@
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
+    "bullmq": "^6.7.8",
     "compression": "^1.8.2",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
@@ -46,6 +49,7 @@
     "express": "^5.2.1",
     "express-rate-limit": "^8.7.4",
     "helmet": "^8.3.0",
+    "ioredis": "^6.0.0",
     "jsonwebtoken": "^9.0.3",
     "mailgen": "^2.0.36",
     "mongoose": "^9.10.2",

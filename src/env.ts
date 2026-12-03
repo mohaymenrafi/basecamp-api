@@ -43,6 +43,7 @@ const envSchema = z.object({
   FORGOT_PASS_REDIRECT_URL: z.url(),
 
   FRONTEND_URL: z.url(),
+  REDIS_URL: z.string().min(1).default("redis://localhost:6379"),
 });
 
 const parsed = envSchema.safeParse(process.env);

@@ -3,11 +3,23 @@ import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import "../../src/db/register-plugins.ts";
 
-vi.mock("../../src/utils/mail.ts", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../../src/utils/mail.ts")>();
-  return { ...actual, sendEmail: vi.fn() };
-});
+// The API only puts email jobs on a BullMQ queue; the worker sends them.
+// Fake BullMQ and ioredis so no test needs a running Redis. Tests check
+// what was queued with vi.mocked(emailQueue.add).
+vi.mock("ioredis", () => ({
+  Redis: class {
+    on = vi.fn();
+    quit = vi.fn(async () => "OK");
+  },
+}));
+
+vi.mock("bullmq", () => ({
+  Queue: class {
+    add = vi.fn(async () => ({ id: "test-job" }));
+    on = vi.fn();
+    close = vi.fn(async () => {});
+  },
+}));
 
 let replSet: MongoMemoryReplSet;
 

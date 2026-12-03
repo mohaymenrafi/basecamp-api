@@ -1,3 +1,25 @@
+# Shared environment for every container that runs app code (api, worker).
+# Compose ignores top-level keys starting with "x-", so this block is only
+# here to define the &app-env anchor that services reference with *app-env.
+x-app-env: &app-env
+  PORT: "8000"
+  LOG_LEVEL: info
+  DOTENV_CONFIG_QUIET: "true"
+  CORS_ORIGIN: http://localhost:3000
+  MONGODB_URI: mongodb://mongo:27017/project-camp?replicaSet=rs0
+  REDIS_URL: redis://redis:6379
+  # Local-only secrets. Never reuse them anywhere real.
+  ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET:-local-docker-access-secret-not-for-prod}
+  ACCESS_TOKEN_EXPIRY: 15m
+  REFRESH_TOKEN_SECRET: ${REFRESH_TOKEN_SECRET:-local-docker-refresh-secret-not-for-prod}
+  REFRESH_TOKEN_EXPIRY: 10d
+  MAILTRAP_SMTP_HOST: mailpit
+  MAILTRAP_SMTP_PORT: "1025"
+  MAILTRAP_SMTP_USER: mailpit
+  MAILTRAP_SMTP_PASS: mailpit
+  FORGOT_PASS_REDIRECT_URL: http://localhost:3000/reset-password
+  FRONTEND_URL: http://localhost:3000
+
 services:
   mongo:
     image: mongo:8
@@ -41,6 +63,16 @@ services:
       - "8025:8025" # web UI
       - "1025:1025" # SMTP
 
+  redis:
+    image: redis:8-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   api:
     build: .
     depends_on:
@@ -48,27 +80,26 @@ services:
         condition: service_completed_successfully
       mailpit:
         condition: service_started
+      redis:
+        condition: service_healthy
     ports:
       - "8000:8000"
-    environment:
-      PORT: "8000"
-      LOG_LEVEL: info
-      DOTENV_CONFIG_QUIET: "true"
-      CORS_ORIGIN: http://localhost:3000
-      MONGODB_URI: mongodb://mongo:27017/project-camp?replicaSet=rs0
-      # Local-only secrets. Never reuse them anywhere real.
-      ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET:-local-docker-access-secret-not-for-prod}
-      ACCESS_TOKEN_EXPIRY: 15m
-      REFRESH_TOKEN_SECRET: ${REFRESH_TOKEN_SECRET:-local-docker-refresh-secret-not-for-prod}
-      REFRESH_TOKEN_EXPIRY: 10d
-      MAILTRAP_SMTP_HOST: mailpit
-      MAILTRAP_SMTP_PORT: "1025"
-      MAILTRAP_SMTP_USER: mailpit
-      MAILTRAP_SMTP_PASS: mailpit
-      FORGOT_PASS_REDIRECT_URL: http://localhost:3000/reset-password
-      FRONTEND_URL: http://localhost:3000
+    environment: *app-env
     init: true
     stop_grace_period: 15s
+
+  worker:
+    build: .
+    command: ["node", "src/workers/email.worker.ts" ]
+    environment: *app-env
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    init: true
+    stop_grace_period: 15s
+    restart: unless-stopped
 
 volumes:
   mongo-data:

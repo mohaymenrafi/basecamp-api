@@ -118,13 +118,14 @@ describe("the other limited routes", () => {
   });
 
   it("resend-email-verification returns 429 after 3 attempts", async () => {
-    const { accessToken } = await createUserAndLogin();
+    // Public route now: no login, the email comes in the body.
+    const { user } = await createUserAndLogin();
     const ip = freshIp();
     const send = () =>
       request(app)
         .post(`${API}/resend-email-verification`)
-        .set("Authorization", `Bearer ${accessToken}`)
-        .set("X-Forwarded-For", ip);
+        .set("X-Forwarded-For", ip)
+        .send({ email: user.email });
 
     // already verified → 400, but each call still counts
     for (let i = 1; i <= 3; i++) expect((await send()).status).toBe(400);

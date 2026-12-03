@@ -22,6 +22,7 @@ export default defineConfig({
       FRONTEND_URL: "http://localhost:3000",
       LOG_LEVEL: "silent",
       AUTH_RATE_LIMIT_MAX: "1000",
+      REDIS_URL: "redis://localhost:6379",
     },
   },
 });
