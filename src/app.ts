@@ -15,7 +15,7 @@ import { requestLogger } from "./middlewares/request-logger.ts";
 import helmet from "helmet";
 import compression from "compression";
 import { noStore } from "./middlewares/no-store.ts";
-
+import { Scalar } from "@scalar/express-api-reference";
 const app: Express = express();
 
 app.set("trust proxy", env.TRUST_PROXY || false);
@@ -28,6 +28,15 @@ app.use(express.json({ limit: "16kb" }));
 app.use(express.urlencoded({ extended: true, limit: "16kb" }));
 app.use(express.static("public"));
 app.use(cookieParser());
+
+const docsCsp = helmet.contentSecurityPolicy({
+  directives: {
+    ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+    "script-src": ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net"],
+    "connect-src": ["'self'", "https://cdn.jsdelivr.net"],
+    "img-src": ["'self'", "data:", "https:"],
+  },
+});
 
 //cors config
 app.use(
@@ -48,6 +57,15 @@ app.use(
 app.get("/api/v1/openapi.json", (_req, res) => {
   res.json(openApiDocument);
 });
+app.use(
+  "/api/v1/docs",
+  docsCsp,
+  Scalar({
+    url: "/api/v1/openapi.json",
+    theme: "purple",
+    bundle: false,
+  }),
+);
 app.use("/api/v1/health", noStore, healthcheckRouter);
 app.use("/api/v1/users", noStore, authRouter);
 app.use("/api/v1/projects", noStore, projectsRouter);

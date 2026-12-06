@@ -7,8 +7,8 @@
   "scripts": {
     "start": "node src/index.ts",
     "dev": "nodemon",
-    "worker":"node src/workers/email.worker.ts",
-    "worker:dev":"node --watch src/workers/email.worker.ts",
+    "worker": "node src/workers/email.worker.ts",
+    "worker:dev": "node --watch src/workers/email.worker.ts",
     "seed": "node scripts/seed.ts",
     "openapi:generate": "node scripts/generate-openapi.ts",
     "test:watch": "vitest",
@@ -40,6 +40,7 @@
     "vitest": "^5.1.0"
   },
   "dependencies": {
+    "@scalar/express-api-reference": "^0.10.47",
     "bcrypt": "^6.0.0",
     "bullmq": "^6.7.8",
     "compression": "^1.8.2",
