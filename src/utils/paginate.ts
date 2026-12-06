@@ -6,7 +6,7 @@ export async function paginate<T>(query: {
   page: number;
   limit: number;
   sort?: Record<string, 1 | -1>;
-  populate?: PopulateOptions | (string | PopulateOptions)[];
+  populate?: string | PopulateOptions | (string | PopulateOptions)[];
   select?: string;
 }) {
   const {
@@ -21,7 +21,11 @@ export async function paginate<T>(query: {
 
   const skip = (page - 1) * limit;
   const findQuery = model.find(filter).sort(sort).skip(skip).limit(limit);
-  if (populate) findQuery.populate(populate);
+  if (typeof populate === "string") {
+    findQuery.populate(populate);
+  } else if (populate) {
+    findQuery.populate(populate);
+  }
   if (select) findQuery.select(select);
 
   const [items, total] = await Promise.all([

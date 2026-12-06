@@ -36,9 +36,7 @@ describe("task assignee", () => {
 
       // 400 from the controller, not 422 from the validator
       expect(res.status).toBe(400);
-      expect(
-        await Task.countDocuments({ projectId: ctx.project.id }),
-      ).toBe(0);
+      expect(await Task.countDocuments({ projectId: ctx.project.id })).toBe(0);
     });
 
     it("cannot assign a task to a member of a different project", async () => {
@@ -51,9 +49,7 @@ describe("task assignee", () => {
         .send({ title: "Assigned", assignedTo: String(ctx.stranger.user._id) });
 
       expect(res.status).toBe(400);
-      expect(
-        await Task.countDocuments({ projectId: ctx.project.id }),
-      ).toBe(0);
+      expect(await Task.countDocuments({ projectId: ctx.project.id })).toBe(0);
     });
   });
 

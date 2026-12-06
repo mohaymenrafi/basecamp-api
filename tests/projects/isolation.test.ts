@@ -119,7 +119,9 @@ describe("isolation: subtasks", () => {
 
     it("X cannot update B's subtask", async () => {
       const res = await x.agent
-        .patch(`${API}/${projectA.id}/tasks/${taskA.id}/subtasks/${subtaskB.id}`)
+        .patch(
+          `${API}/${projectA.id}/tasks/${taskA.id}/subtasks/${subtaskB.id}`,
+        )
         .send({ title: "hacked" });
 
       expect(res.status).toBe(404);

@@ -14,7 +14,10 @@
     "test:watch": "vitest",
     "test": "vitest run",
     "seed:docker": "docker compose run --rm -e NODE_ENV=development api node scripts/seed.ts",
-    "dev:docker": "docker compose stop api && docker compose run --rm mongo-init && MONGODB_URI='mongodb://localhost:27017/project-camp?directConnection=true' pnpm dev"
+    "dev:docker": "docker compose stop api && docker compose run --rm mongo-init && MONGODB_URI='mongodb://localhost:27017/project-camp?directConnection=true' pnpm dev",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write \"**/*.{ts,json,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{ts,json,yml,yaml}\""
   },
   "keywords": [],
   "author": "",

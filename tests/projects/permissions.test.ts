@@ -280,9 +280,7 @@ describe("PATCH /projects/:id/tasks/:taskId/subtasks/:subtaskId", () => {
       task.id,
     );
     const res = await ctx[role].agent
-      .patch(
-        `${API}/${ctx.project.id}/tasks/${task.id}/subtasks/${subtask.id}`,
-      )
+      .patch(`${API}/${ctx.project.id}/tasks/${task.id}/subtasks/${subtask.id}`)
       .send({ title: "new" });
 
     expect(res.status).toBe(expected);
