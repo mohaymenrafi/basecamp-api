@@ -45,22 +45,23 @@ export const userRefSchema = z
 
 const projectRoleSchema = z.enum(Object.values(PROJECT_ROLE));
 
-// Target shape from backlog section 9.1: `createdBy` is a plain id, and
-// `myRole` is the logged-in user's role in the project.
+// A project as detail and update send it. `createdBy` is populated with the
+// creator's UserRef. Detail sends the user's role beside it, not inside it.
 export const projectSchema = z
   .object({
     id,
     name: z.string(),
     description: z.string(),
-    createdBy: id,
-    myRole: projectRoleSchema,
+    createdBy: userRefSchema,
     ...timestamps,
   })
   .meta({ id: "Project" });
 
-// `GET /projects` adds the member count.
+export { projectRoleSchema };
+
+// `GET /projects` adds the user's role and the member count to each item.
 export const projectListItemSchema = projectSchema
-  .extend({ memberCount: z.number().int() })
+  .extend({ myRole: projectRoleSchema, memberCount: z.number().int() })
   .meta({ id: "ProjectListItem" });
 
 // The user inside a member row. Members also expose `email` (see
@@ -69,13 +70,16 @@ export const memberUserSchema = userRefSchema
   .extend({ email: z.string() })
   .meta({ id: "MemberUser" });
 
-// Target shape from backlog section 9.1: `id` is the membership id.
+// A membership document as the API sends it. `id` is the membership id;
+// `userId` and `user.id` are the same user. `createdAt` is when they joined.
 export const projectMemberSchema = z
   .object({
     id,
+    projectId: id,
+    userId: id,
     user: memberUserSchema,
     role: projectRoleSchema,
-    joinedAt: z.iso.datetime(),
+    ...timestamps,
   })
   .meta({ id: "ProjectMember" });
 
@@ -137,6 +141,12 @@ export const noteSchema = z
     ...timestamps,
   })
   .meta({ id: "Note" });
+
+// The notes list leaves `content` out to keep the page small; open a note
+// (GET .../notes/:noteId) to read it.
+export const noteListItemSchema = noteSchema
+  .omit({ content: true })
+  .meta({ id: "NoteListItem" });
 
 // Sent by list endpoints next to the items (src/utils/paginate.ts).
 export const paginationSchema = z

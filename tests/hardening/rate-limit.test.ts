@@ -127,8 +127,8 @@ describe("the other limited routes", () => {
         .set("X-Forwarded-For", ip)
         .send({ email: user.email });
 
-    // already verified → 400, but each call still counts
-    for (let i = 1; i <= 3; i++) expect((await send()).status).toBe(400);
+    // already verified → the same 200 as any other email, and each call counts
+    for (let i = 1; i <= 3; i++) expect((await send()).status).toBe(200);
     expect((await send()).status).toBe(429);
   });
 });

@@ -99,7 +99,7 @@ const registerUser = asyncHandler(
 
     await user.save({ validateBeforeSave: false });
 
-    const verificationUrl = `${req.protocol}://${req.get("host")}/api/v1/users/verify-email/${unhashedToken}`;
+    const verificationUrl = `${env.FRONTEND_URL}/verify-email/${unhashedToken}`;
 
     try {
       await enqueueEmail({
@@ -261,7 +261,9 @@ const resendUserVerifyEmail = asyncHandler(
     const { email } = req.body;
     const user = await User.findOne({ email });
 
-    if (!user) {
+    // Same 200 for an unknown email and an already verified one, so the
+    // response does not reveal whether the account exists or its state.
+    if (!user || user.isEmailVerified) {
       return res
         .status(200)
         .json(
@@ -273,12 +275,6 @@ const resendUserVerifyEmail = asyncHandler(
         );
     }
 
-    const isVerified = user.isEmailVerified;
-
-    if (isVerified) {
-      throw new ApiError(400, "Email is already verified");
-    }
-
     const { unhashedToken, hashedToken, tokenExpiry } =
       user.generateTemporaryToken();
 
@@ -287,7 +283,7 @@ const resendUserVerifyEmail = asyncHandler(
 
     await user.save({ validateBeforeSave: false });
 
-    const verificationUrl = `${req.protocol}://${req.get("host")}/api/v1/users/verify-email/${unhashedToken}`;
+    const verificationUrl = `${env.FRONTEND_URL}/verify-email/${unhashedToken}`;
 
     try {
       await enqueueEmail({
@@ -314,7 +310,9 @@ const resendUserVerifyEmail = asyncHandler(
 );
 
 const refreshAccessToken = asyncHandler(async (req: Request, res: Response) => {
-  const incomingToken = req.cookies.refreshToken || req.body.refreshToken;
+  // req.body is undefined when the request has no body (a logged-out browser
+  // sends no cookie and no body), so read both with optional chaining.
+  const incomingToken = req.cookies?.refreshToken || req.body?.refreshToken;
 
   if (!incomingToken) {
     throw new ApiError(401, "Unauthorized access");
@@ -493,6 +491,9 @@ const resetPassword = asyncHandler(
     user.forgotPasswordToken = undefined;
 
     await user.save({ validateBeforeSave: false });
+    // Whoever had the old password may still be logged in somewhere,
+    // so a reset ends every session of this user.
+    await Session.deleteMany({ userId: user._id });
     return res
       .status(200)
       .json(new ApiResponse(200, {}, "Password reset successful"));

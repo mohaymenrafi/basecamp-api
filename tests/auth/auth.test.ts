@@ -45,6 +45,26 @@ describe("POST /users/register", () => {
     expect(idDb?.isEmailVerified).toBe(false);
   });
 
+  it("links the verification email to the frontend, not the API", async () => {
+    await request(app).post(`${API}/register`).send({
+      email: "linky@test.com",
+      username: "linky",
+      password: "password123",
+    });
+    await request(app)
+      .post(`${API}/resend-email-verification`)
+      .send({ email: "linky@test.com" });
+
+    const urls = vi
+      .mocked(emailQueue.add)
+      .mock.calls.map(([, job]) => (job as { vars: { url: string } }).vars.url);
+
+    expect(urls).toHaveLength(2);
+    for (const url of urls) {
+      expect(url).toMatch(/^http:\/\/localhost:3000\/verify-email\/[0-9a-f]+$/);
+    }
+  });
+
   it("still registers the user when the email cannot be queued (Redis down)", async () => {
     vi.mocked(emailQueue.add).mockRejectedValueOnce(
       new Error("Connection is closed"),
@@ -146,6 +166,13 @@ describe("POST /users/refresh-token", () => {
     expect(res.body.data.accessToken).toBeDefined();
     expect(res.body.data.refreshToken).toBeDefined();
     expect(res.body.data.refreshToken).not.toBe(refreshToken);
+  });
+
+  it("returns 401 (not 500) when there is no cookie and no body", async () => {
+    const res = await request(app).post(`${API}/refresh-token`);
+
+    expect(res.status).toBe(401);
+    expect(res.body.code).toBe(ErrorCode.UNAUTHORIZED);
   });
 });
 

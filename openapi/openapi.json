@@ -3819,16 +3819,7 @@
             "type": "string"
           },
           "createdBy": {
-            "type": "string",
-            "pattern": "^[0-9a-fA-F]{24}$"
-          },
-          "myRole": {
-            "type": "string",
-            "enum": [
-              "owner",
-              "admin",
-              "member"
-            ]
+            "$ref": "#/components/schemas/UserRef"
           },
           "createdAt": {
             "type": "string",
@@ -3839,6 +3830,14 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "myRole": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "admin",
+              "member"
+            ]
           },
           "memberCount": {
             "type": "integer",
@@ -3851,10 +3850,43 @@
           "name",
           "description",
           "createdBy",
-          "myRole",
           "createdAt",
           "updatedAt",
+          "myRole",
           "memberCount"
+        ],
+        "additionalProperties": false
+      },
+      "UserRef": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "username": {
+            "type": "string"
+          },
+          "fullname": {
+            "type": "string"
+          },
+          "avatar": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "localPath": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "avatar"
         ],
         "additionalProperties": false
       },
@@ -3950,10 +3982,19 @@
             "properties": {
               "project": {
                 "$ref": "#/components/schemas/Project"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "owner",
+                  "admin",
+                  "member"
+                ]
               }
             },
             "required": [
-              "project"
+              "project",
+              "role"
             ],
             "additionalProperties": false
           },
@@ -3986,16 +4027,7 @@
             "type": "string"
           },
           "createdBy": {
-            "type": "string",
-            "pattern": "^[0-9a-fA-F]{24}$"
-          },
-          "myRole": {
-            "type": "string",
-            "enum": [
-              "owner",
-              "admin",
-              "member"
-            ]
+            "$ref": "#/components/schemas/UserRef"
           },
           "createdAt": {
             "type": "string",
@@ -4013,7 +4045,6 @@
           "name",
           "description",
           "createdBy",
-          "myRole",
           "createdAt",
           "updatedAt"
         ],
@@ -4127,6 +4158,14 @@
             "type": "string",
             "pattern": "^[0-9a-fA-F]{24}$"
           },
+          "projectId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "userId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
           "user": {
             "$ref": "#/components/schemas/MemberUser"
           },
@@ -4138,7 +4177,12 @@
               "member"
             ]
           },
-          "joinedAt": {
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "updatedAt": {
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
@@ -4146,9 +4190,12 @@
         },
         "required": [
           "id",
+          "projectId",
+          "userId",
           "user",
           "role",
-          "joinedAt"
+          "createdAt",
+          "updatedAt"
         ],
         "additionalProperties": false
       },
@@ -4386,39 +4433,6 @@
           "createdAt",
           "updatedAt",
           "subtaskCount"
-        ],
-        "additionalProperties": false
-      },
-      "UserRef": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^[0-9a-fA-F]{24}$"
-          },
-          "username": {
-            "type": "string"
-          },
-          "fullname": {
-            "type": "string"
-          },
-          "avatar": {
-            "type": "object",
-            "properties": {
-              "url": {
-                "type": "string"
-              },
-              "localPath": {
-                "type": "string"
-              }
-            },
-            "additionalProperties": false
-          }
-        },
-        "required": [
-          "id",
-          "username",
-          "avatar"
         ],
         "additionalProperties": false
       },
@@ -5075,7 +5089,7 @@
               "notes": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/components/schemas/Note"
+                  "$ref": "#/components/schemas/NoteListItem"
                 }
               },
               "pagination": {
@@ -5085,6 +5099,79 @@
             "required": [
               "notes",
               "pagination"
+            ],
+            "additionalProperties": false
+          },
+          "message": {
+            "type": "string"
+          },
+          "success": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "statusCode",
+          "data",
+          "message",
+          "success"
+        ],
+        "additionalProperties": false
+      },
+      "NoteListItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "projectId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "createdBy": {
+            "$ref": "#/components/schemas/UserRef"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "projectId",
+          "title",
+          "createdBy",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "CreateNoteResponse": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "note": {
+                "$ref": "#/components/schemas/Note"
+              }
+            },
+            "required": [
+              "note"
             ],
             "additionalProperties": false
           },
@@ -5142,41 +5229,6 @@
           "createdBy",
           "createdAt",
           "updatedAt"
-        ],
-        "additionalProperties": false
-      },
-      "CreateNoteResponse": {
-        "type": "object",
-        "properties": {
-          "statusCode": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "data": {
-            "type": "object",
-            "properties": {
-              "note": {
-                "$ref": "#/components/schemas/Note"
-              }
-            },
-            "required": [
-              "note"
-            ],
-            "additionalProperties": false
-          },
-          "message": {
-            "type": "string"
-          },
-          "success": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "statusCode",
-          "data",
-          "message",
-          "success"
         ],
         "additionalProperties": false
       },

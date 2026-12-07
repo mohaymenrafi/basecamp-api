@@ -49,10 +49,12 @@ import {
   deletedCountData,
   emptyData,
   envelope,
+  noteListItemSchema,
   noteSchema,
   paginationSchema,
   projectListItemSchema,
   projectMemberSchema,
+  projectRoleSchema,
   projectSchema,
   subtaskSchema,
   taskDetailSchema,
@@ -324,7 +326,8 @@ export const openApiDocument = createDocument({
         params: getProjectParamSchema,
         response: {
           name: "GetProject",
-          data: z.object({ project: projectSchema }),
+          // The role comes beside the project, not inside it.
+          data: z.object({ project: projectSchema, role: projectRoleSchema }),
         },
         errors: [404],
       }),
@@ -568,7 +571,7 @@ export const openApiDocument = createDocument({
         response: {
           name: "ListNotes",
           data: z.object({
-            notes: z.array(noteSchema),
+            notes: z.array(noteListItemSchema),
             pagination: paginationSchema,
           }),
         },
