@@ -1,7 +1,8 @@
 {
-  "name": "project-camp",
+  "name": "basecamp-api",
   "version": "1.0.0",
-  "description": "",
+  "description": "REST API for team projects: per-project roles, tasks, subtasks, notes, multi-device auth and a BullMQ email queue.",
+  "private": true,
   "main": "src/index.ts",
   "type": "module",
   "scripts": {
@@ -19,9 +20,25 @@
     "format": "prettier --write \"**/*.{ts,json,yml,yaml}\"",
     "format:check": "prettier --check \"**/*.{ts,json,yml,yaml}\""
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": [
+    "express",
+    "typescript",
+    "mongodb",
+    "mongoose",
+    "redis",
+    "bullmq",
+    "rest-api",
+    "jwt",
+    "zod",
+    "docker"
+  ],
+  "author": "Mohaymen Rafi (https://github.com/mohaymenrafi)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mohaymenrafi/basecamp-api.git"
+  },
+  "homepage": "https://basecamp-api.mhrafi.dev/api/v1/docs",
   "packageManager": "pnpm@12.6.0",
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
