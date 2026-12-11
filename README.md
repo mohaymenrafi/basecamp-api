@@ -1,8 +1,20 @@
 # Project Camp API
 
-A REST API  for small teams to run projects: projects with per-project roles, tasks on a board, subtasks, and notes. It has full account handling: register, email verificaiton, login with refresh token per device, password change and reset.
+[![CI](https://github.com/mohaymenrafi/basecamp-api/actions/workflows/ci.yml/badge.svg)](https://github.com/mohaymenrafi/basecamp-api/actions/workflows/ci.yml)
 
-Built with Node 26 (runs typescirpt directly, no build step), Express 5, MongoDB with Mongoose, Redis with BullMQ, Zod, Pino and Vitest.
+A REST API for small teams to run projects: projects with per-project roles, tasks on a board, subtasks, and notes. It has full account handling: register, email verification, login with a refresh token per device, password change and reset.
+
+Built with Node 26 (runs TypeScript directly, no build step), Express 5, MongoDB with Mongoose, Redis with BullMQ, Zod, Pino and Vitest.
+
+**Live:** [API docs](https://basecamp-api.mhrafi.dev/api/v1/docs) · [Health check](https://basecamp-api.mhrafi.dev/api/v1/health) · [Frontend app](https://camp.mhrafi.dev) ([source](https://github.com/mohaymenrafi/basecamp-ui)) · log in with the [demo account](#demo-account)
+
+## Highlights
+
+- **Sessions per device.** Each login gets its own refresh token, stored only as a hash and replaced on every refresh. Logout ends one device; logout-all, password change and password reset end them all.
+- **Authorization checked against the database.** The project role is loaded for every request, never trusted from the token. Outsiders get `404`, so they can't tell a project exists, and every nested resource is looked up together with the project id in the URL.
+- **Email through a queue.** Registration never waits on the mail server. BullMQ jobs are retried with exponential backoff by a separate worker process.
+- **Production basics.** Security headers, per-route rate limits, structured logs with request ids, a health check that includes the database, and graceful shutdown.
+- **Tested and shipped by CI.** 199 Vitest tests against an in-memory MongoDB, including role and cross-project isolation tests. Every push to `main` is typechecked, tested and published as a Docker image to GHCR.
 
 ## Contents
 
@@ -11,15 +23,23 @@ Built with Node 26 (runs typescirpt directly, no build step), Express 5, MongoDB
 - [Run it on your machine](#run-it-on-your-machine)
 - [Environment variables](#environment-variables)
 - [Scripts](#scripts)
+- [Endpoints](#endpoints)
+- [How auth works](#how-auth-works)
+- [Roles and permissions](#roles-and-permissions)
+- [Data model](#data-model)
+- [Response format](#response-format)
+- [Pagination](#pagination)
+- [Emails and the queue](#emails-and-the-queue)
+- [Troubleshooting](#troubleshooting)
 
 
 ## Quick start (Docker)
 
-You need Docker only. No Node, no `.env`
+You need Docker only. No Node, no `.env`.
 
 ```bash
-git clone <repo-url> project-camp
-cd project-camp
+git clone https://github.com/mohaymenrafi/basecamp-api.git
+cd basecamp-api
 docker compose up --build --wait
 pnpm seed:docker
 ```
@@ -30,26 +50,26 @@ No pnpm? Run the seed without it:
 docker compose run --rm -e NODE_ENV=development api node scripts/seed.ts
 ```
 
-`--wait` returns when every container is healthy. Check them with `docker compose ps`
+`--wait` returns when every container is healthy. Check them with `docker compose ps`.
 
-| Container | What is does | Where |
-| ---- | ---- | ---- | 
+| Container | What it does | Where |
+| ---- | ---- | ---- |
 | `api` | The API | http://localhost:8000/api/v1/health |
-|`worker` | Sends emails from the queue | no port |
-|`mongo` | MongoDB 8 as a one-node replica set | `mongodb://localhost:27017/project-camp?directConnection=true` |
+| `worker` | Sends emails from the queue | no port |
+| `mongo` | MongoDB 8 as a one-node replica set | `mongodb://localhost:27017/project-camp?directConnection=true` |
 | `mongo-init` | Starts the replica set once, then exits | no port |
 | `redis` | Holds the email queue | `localhost:6379` |
 | `mailpit` | Catches every email the API sends | http://localhost:8025 |
 
 
-Check that is works:
+Check that it works:
 
 ```bash
 curl http://localhost:8000/api/v1/health
 # {"statusCode":200,"data":{"message":"Server is running!","db":"up"},"message":"Success","success":true}
 ```
 
-Stop everything with `docker compose down`. Add `-v` to also delete the database
+Stop everything with `docker compose down`. Add `-v` to also delete the database.
 
 ## Demo account
 
@@ -59,12 +79,12 @@ Stop everything with `docker compose down`. Add `-v` to also delete the database
 
 This password is **public on purpose**. The frontend's "Try the demo" button logs in with it. The account only ever holds seed data.
 
-The seed creates the users `alice`, `bob` and `carol` (verified) and `dave` (not verified, so he can't log in), plus projects with tasks, subtasks and notes. every seeded user is `<username>@seed.test` with the same password.
+The seed creates the users `alice`, `bob` and `carol` (verified) and `dave` (not verified, so he can't log in), plus projects with tasks, subtasks and notes. Every seeded user is `<username>@seed.test` with the same password.
 
-```bash 
-curl -i X POST http://localhost:8000/api/v1/users/login \
--H 'content-type: application/json' \
--d '{"username":"alice", "password":"Password123!"}'
+```bash
+curl -i -X POST http://localhost:8000/api/v1/users/login \
+  -H 'content-type: application/json' \
+  -d '{"username":"alice", "password":"Password123!"}'
 ```
 
 The seed only deletes and recreates `@seed.test` users and what they own, so it's safe to run again. It refuses to run with `NODE_ENV=production`.
@@ -72,23 +92,23 @@ The seed only deletes and recreates `@seed.test` users and what they own, so it'
 
 ## Run it on your machine
 
-Use this path when you want hot reload while you change the code
+Use this path when you want hot reload while you change the code.
 
 **Prerequisites**
 
 | Tool | Version | Why |
 | --- | --- | --- |
 | Node | 26 | Runs the `.ts` files directly |
-| pnpm | 12 | Package manger (`corepack enable` installs it) |
-| Mongodb | 8, as a replica set | Some writes use transactions, which need a replica set. Atlas is one. |
-|Redis | 7 or newer | The email queue |
+| pnpm | 12 | Package manager (`corepack enable` installs it) |
+| MongoDB | 8, as a replica set | Some writes use transactions, which need a replica set. Atlas is one. |
+| Redis | 7 or newer | The email queue |
 
 The easiest way to get MongoDB, Redis and Mailpit is from Docker, and run only the API and worker with Node:
 
 ```bash
-pnpm install 
+pnpm install
 cp .env.example .env
-docker compose  up -d mongo mongo-init redis mailpit
+docker compose up -d mongo mongo-init redis mailpit
 ```
 
 Edit `.env`:
@@ -240,11 +260,15 @@ For request and response bodies, see the docs UI at `/api/v1/docs`.
 Login sets two `httpOnly` cookies, `accessToken` and `refreshToken`, and also returns both tokens in the body. The API reads the access token from the cookie first, then from an `Authorization: Bearer <token>` header.
 
 - The access token is short-lived (`ACCESS_TOKEN_EXPIRY`, 15 minutes by default).
-- Each login creates one session per device. The refresh token is stored only as a hash
+- Each login creates one session per device. The refresh token is stored only as a hash.
 - `POST /users/refresh-token` gives a new pair of tokens and replaces the old refresh token.
 - Logout, logout-all, password change and password reset end sessions.
 - Users who haven't verified their email can't log in. They get `403` with code `EMAIL_NOT_VERIFIED`.
 
+
+## Roles and permissions
+
+Every project member has one role: `owner`, `admin` or `member`. The user who creates a project becomes its owner.
 
 | Action | owner | admin | member |
 | --- | --- | --- | --- |
@@ -265,11 +289,12 @@ Rules that apply to every project route:
 4. `assignedTo` must be a member of the same project.
 5. Nobody can demote or remove the owner, and nobody can change their own role.
 6. Admins can manage other admins and members.
-USER ||--o{ SESSION : "has (one per device)"
+
+
+## Data model
 
 ```mermaid
 erDiagram
-    
     USER ||--o{ SESSION : "has (one per device)"
     USER ||--o{ PROJECT_MEMBER : "joins as"
     PROJECT ||--o{ PROJECT_MEMBER : "has"
