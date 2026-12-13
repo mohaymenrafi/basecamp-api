@@ -79,6 +79,8 @@ Stop everything with `docker compose down`. Add `-v` to also delete the database
 
 This password is **public on purpose**. The frontend's "Try the demo" button logs in with it. The account only ever holds seed data.
 
+These accounts can't change or reset their password (the API answers 403 to a change and never sends a reset link), so one visitor can't lock out the next.
+
 The seed creates the users `alice`, `bob` and `carol` (verified) and `dave` (not verified, so he can't log in), plus projects with tasks, subtasks and notes. Every seeded user is `<username>@seed.test` with the same password.
 
 ```bash
@@ -88,6 +90,14 @@ curl -i -X POST http://localhost:8000/api/v1/users/login \
 ```
 
 The seed only deletes and recreates `@seed.test` users and what they own, so it's safe to run again. It refuses to run with `NODE_ENV=production`.
+
+On a public demo server, run the seed every night so each day starts with clean data. Override `NODE_ENV` for that one command in the crontab (change the path to where your compose file is):
+
+```cron
+30 3 * * * cd ~/apps/project-camp && docker compose run --rm -T -e NODE_ENV=development api node scripts/seed.ts >> ~/project-camp-seed.log 2>&1
+```
+
+A reset ends every demo session and gives the projects new ids.
 
 
 ## Run it on your machine

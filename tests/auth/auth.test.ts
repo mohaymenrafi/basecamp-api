@@ -227,3 +227,32 @@ it("return 409 for a duplicate email", async () => {
   });
   expect(duplicateUser.status).toBe(409);
 });
+
+// The demo password is public. If a visitor could change it, "Try the demo"
+// would stop working for everyone else.
+describe("demo accounts", () => {
+  it("cannot change their password", async () => {
+    const { user, agent } = await createUserAndLogin({
+      email: "demo@seed.test",
+    });
+
+    const res = await agent
+      .post(`${API}/change-password`)
+      .send({ oldPassword: DEFAULT_PASSWORD, newPassword: "new-password" });
+
+    expect(res.status).toBe(403);
+    await login(user.email);
+  });
+
+  it("never get a password reset token", async () => {
+    const user = await createUser({ email: "demo@seed.test" });
+
+    const res = await request(app)
+      .post(`${API}/forgot-password`)
+      .send({ email: user.email });
+
+    expect(res.status).toBe(200);
+    const stored = await User.findById(user._id).select("+forgotPasswordToken");
+    expect(stored?.forgotPasswordToken).toBeUndefined();
+  });
+});

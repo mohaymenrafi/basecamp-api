@@ -21,7 +21,7 @@ import { env } from "../env.ts";
 import { sha256 } from "../utils/hash.ts";
 import bcrypt from "bcrypt";
 import { Session } from "../models/session.models.ts";
-import { SAFE_USER_SELECT } from "../utils/constants.ts";
+import { isDemoEmail, SAFE_USER_SELECT } from "../utils/constants.ts";
 import { ErrorCode } from "../utils/error-code.ts";
 
 import { getLogger } from "../utils/request-context.ts";
@@ -398,6 +398,13 @@ const changeUserPassword = asyncHandler(
       throw new ApiError(404, "User not found");
     }
 
+    if (isDemoEmail(user.email)) {
+      throw new ApiError(
+        403,
+        "This is a shared demo account, so its password can't be changed.",
+      );
+    }
+
     const isCorrectPass = await user?.isPasswordCorrect(oldPassword);
 
     if (!isCorrectPass) {
@@ -423,7 +430,8 @@ const forgotPassword = asyncHandler(
 
     const user = await User.findOne({ email });
 
-    if (!user) {
+    // A demo account never gets a reset token, so its public password stays.
+    if (!user || isDemoEmail(user.email)) {
       return res
         .status(200)
         .json(
