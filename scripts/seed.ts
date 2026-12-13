@@ -13,11 +13,12 @@ import { Session } from "../src/models/session.models.ts";
 import { Subtask } from "../src/models/subtask.models.ts";
 import { TASK_STATUS, Task } from "../src/models/tasks.models.ts";
 import { User } from "../src/models/user.models.ts";
+import { DEMO_EMAIL_DOMAIN } from "../src/utils/constants.ts";
 import { sha256 } from "../src/utils/hash.ts";
 
 // Every seeded user shares this password and uses an @seed.test email.
 const PASSWORD = "Password123!";
-const SEED_EMAIL_DOMAIN = "@seed.test";
+const SEED_EMAIL_DOMAIN = DEMO_EMAIL_DOMAIN;
 
 // The account behind the frontend's "Try the demo" button. The password is
 // public on purpose: this account only ever holds seed data.
@@ -102,6 +103,156 @@ const projectSeeds: {
       {
         title: "Write launch announcement",
         description: "",
+        status: TASK_STATUS.BACKLOG,
+        subtasks: [],
+      },
+      {
+        title: "Collect customer quotes",
+        description: "Ask five customers for a short quote and a photo.",
+        status: TASK_STATUS.BACKLOG,
+        assignee: "carol",
+        subtasks: [],
+      },
+      {
+        title: "Migrate blog posts",
+        description: "Move the 40 most read posts and redirect the old URLs.",
+        status: TASK_STATUS.TODO,
+        assignee: "carol",
+        subtasks: [
+          { title: "Export posts", done: false },
+          { title: "Map redirects", done: false },
+        ],
+      },
+      {
+        title: "Build pricing page",
+        description: "Three plans, monthly and yearly, with a short FAQ.",
+        status: TASK_STATUS.IN_PROGRESS,
+        assignee: "alice",
+        subtasks: [
+          { title: "Plan cards", done: true },
+          { title: "Billing toggle", done: true },
+          { title: "FAQ section", done: false },
+        ],
+      },
+      {
+        title: "Choose a typeface",
+        description: "Compare three options on real pages, then pick one.",
+        status: TASK_STATUS.DONE,
+        assignee: "bob",
+        subtasks: [],
+      },
+      {
+        title: "Agree on the sitemap",
+        description: "Five top-level pages, signed off by marketing.",
+        status: TASK_STATUS.DONE,
+        assignee: "alice",
+        subtasks: [
+          { title: "Draft structure", done: true },
+          { title: "Get sign-off", done: true },
+        ],
+      },
+    ],
+  },
+  {
+    name: "Customer Onboarding",
+    description: "Help new teams finish setup in their first week.",
+    owner: "alice",
+    members: [
+      { user: "carol", role: PROJECT_ROLE.ADMIN },
+      { user: "grace", role: PROJECT_ROLE.MEMBER },
+    ],
+    notes: [
+      {
+        title: "Where new teams stop",
+        content:
+          "Most teams leave before they invite a second person, so the first email is about that.",
+        by: "alice",
+      },
+    ],
+    tasks: [
+      {
+        title: "Map the first-week journey",
+        description: "From sign-up to the first finished project.",
+        status: TASK_STATUS.DONE,
+        assignee: "alice",
+        subtasks: [
+          { title: "Interview three teams", done: true },
+          { title: "Draw the timeline", done: true },
+        ],
+      },
+      {
+        title: "Rewrite the welcome email",
+        description: "One clear action: invite a teammate.",
+        status: TASK_STATUS.IN_PROGRESS,
+        assignee: "carol",
+        subtasks: [
+          { title: "First draft", done: true },
+          { title: "Review with support", done: false },
+        ],
+      },
+      {
+        title: "Add a setup checklist",
+        description: "Show the three steps that are left to do.",
+        status: TASK_STATUS.TODO,
+        assignee: "grace",
+        subtasks: [
+          { title: "Write the steps", done: false },
+          { title: "Design the empty state", done: false },
+        ],
+      },
+      {
+        title: "Record a two-minute tour",
+        description: "",
+        status: TASK_STATUS.BACKLOG,
+        subtasks: [],
+      },
+    ],
+  },
+  {
+    name: "Help Center",
+    description: "Short answers to the questions support gets most.",
+    owner: "carol",
+    members: [
+      { user: "alice", role: PROJECT_ROLE.ADMIN },
+      { user: "bob", role: PROJECT_ROLE.MEMBER },
+    ],
+    notes: [
+      {
+        title: "Writing style",
+        content:
+          "One question per article. Put the answer in the first sentence.",
+        by: "carol",
+      },
+    ],
+    tasks: [
+      {
+        title: "List the top 20 questions",
+        description: "Count the support tickets from the last quarter.",
+        status: TASK_STATUS.DONE,
+        assignee: "carol",
+        subtasks: [],
+      },
+      {
+        title: "Write the billing articles",
+        description: "Invoices, refunds and changing a plan.",
+        status: TASK_STATUS.IN_PROGRESS,
+        assignee: "alice",
+        subtasks: [
+          { title: "Invoices", done: true },
+          { title: "Refunds", done: false },
+          { title: "Changing a plan", done: false },
+        ],
+      },
+      {
+        title: "Set up search",
+        description: "Search titles and body text, with typo tolerance.",
+        status: TASK_STATUS.TODO,
+        assignee: "bob",
+        subtasks: [],
+      },
+      {
+        title: "Translate to Spanish",
+        description: "Start with the ten most read articles.",
         status: TASK_STATUS.BACKLOG,
         subtasks: [],
       },
@@ -316,35 +467,6 @@ extraProjects.forEach(([name, description], i) => {
   });
 });
 
-// Extra projects owned by alice so she has enough to page through
-// (these 15 + Website Redesign = 16 owned, plus Mobile App as a member).
-for (let n = 1; n <= 15; n++) {
-  const name = `Alice Project ${String(n).padStart(2, "0")}`;
-  const helper = pick(n);
-  projectSeeds.push({
-    name,
-    description: `Pagination test project #${n} owned by alice.`,
-    owner: "alice",
-    members: [{ user: helper, role: PROJECT_ROLE.MEMBER }],
-    notes: [
-      {
-        title: `${name} overview`,
-        content: `Scope and goals for ${name}.`,
-        by: "alice",
-      },
-    ],
-    tasks: [
-      {
-        title: taskTitles[n % taskTitles.length]!,
-        description: `Part of ${name}.`,
-        status: statuses[n % statuses.length]!,
-        assignee: n % 2 === 0 ? "alice" : helper,
-        subtasks: [],
-      },
-    ],
-  });
-}
-
 async function clearPreviousSeed() {
   const oldUsers = await User.find({
     email: { $regex: `${SEED_EMAIL_DOMAIN.replace(".", "\\.")}$` },
@@ -421,7 +543,9 @@ export async function seedDatabase() {
 
   const counts = { projects: 0, members: 0, notes: 0, tasks: 0, subtasks: 0 };
 
-  for (const p of projectSeeds) {
+  // The API lists the newest project first, so insert in reverse: the first
+  // project above ("Website Redesign") is then the first one in the app.
+  for (const p of projectSeeds.toReversed()) {
     const project = await Project.create({
       name: p.name,
       description: p.description,

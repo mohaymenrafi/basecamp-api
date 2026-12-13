@@ -228,7 +228,7 @@ export const openApiDocument = createDocument({
         auth: true,
         body: changePasswordSchema,
         response: { name: "ChangePassword", data: emptyData },
-        errors: [400, 404],
+        errors: [400, 403, 404],
       }),
     },
     "/users/resend-email-verification": {
